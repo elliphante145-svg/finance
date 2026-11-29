@@ -400,6 +400,8 @@
   .tx-check{flex-basis:100%;font-size:13.5px;line-height:1.45;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--green) 13%,transparent);color:var(--ink);}
   .tx-check.warn{background:color-mix(in srgb,var(--amber) 16%,transparent);}
   .tx-check.bad{background:color-mix(in srgb,var(--red) 14%,transparent);}
+  .goal-more{margin-top:10px;padding-top:8px;border-top:1px solid color-mix(in srgb,currentColor 15%,transparent);display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  .sub-h{font-size:15px;margin:18px 0 6px;}
   .sub-real{margin-top:3px;font-size:12px;color:var(--amber);}
   .cc-ok{margin:8px 0 2px;padding:8px 10px;border-radius:10px;font-size:13px;background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--ink);}
   .cc-ok.bad{background:color-mix(in srgb,var(--red) 14%,transparent);}
@@ -967,6 +969,10 @@
     <h2>Доходы (зарплаты, подработки)</h2>
     <div id="incomesForm"></div>
     <button class="btn small" id="addIncome">+ Добавить источник дохода</button>
+    <h3 class="sub-h" id="oneIncH">Разовые поступления</h3>
+    <div class="muted" style="font-size:13px;margin:-4px 0 8px;">Деньги, которые придут один раз: премия, подработка, продажа, вернут долг. Сразу учту в «на жизнь», цели и «Потяну?». В этот день спрошу «пришли?» — без ответа в кошелёк не добавляю.</div>
+    <div id="oneIncForm"></div>
+    <button class="btn small" id="addOneInc">+ Разовый доход</button>
     <div class="footer-note">Укажи, какого числа обычно приходят аванс и зарплата, сколько и куда. В день выплаты на главной спрошу «Зарплата пришла?» — отметишь, когда пришла на самом деле и сколько. <b>Сумма заранее неизвестна?</b> Поставь осторожную — ту, что придёт почти наверняка: если придёт больше, лимиты просто вырастут, а если поставить с запасом и придёт меньше — придётся урезаться задним числом. Сумму и число можно менять когда угодно: уже пришедшие выплаты останутся как были, поменяются только будущие.</div>
   </div>
   <div class="card" id="setCredCard">
@@ -1082,6 +1088,7 @@
         <dt>Список трат в категории</dt><dd>В «На что уходят деньги» нажми на категорию — раскроется, на что именно ушли деньги за выбранный месяц. <i>Разовая трата → «Подарок маме 5 000», «Ремонт телефона 3 200».</i></dd>
         <dt>Кредитка по месяцам</dt><dd>У покупок каждого месяца свой срок без процентов — до конца 3-го месяца: купил в ноябре — банк ждёт до 28 февраля, в декабре — до 31 марта. Гашу раньше, с запасом 15 дней. Зелёная плашка «✓ процентов не будет» значит: вносишь по плану — в льготный период укладываешься. <i>Пример: долг 8 260 без % до 31 янв, по плану закроешь 15 янв — на 16 дней раньше.</i></dd>
         <dt>Цель к дате</dt><dd>Впиши сумму и, если надо, дату. Скажу, успеваешь ли и сколько откладывать с каждой зарплаты — или к какому дню реально накопишь. Считаю по дням со всеми платежами, и так, чтобы после этого хватило на жизнь. <i>Пример: 45 000 к 20 дек — не успеваешь, реально ≈ к марту.</i></dd>
+        <dt>Разовый доход</dt><dd>Премия, подработка, продажа, вернут долг — деньги, которые придут один раз. Добавь в «План → Доходы и расходы → Разовые поступления»: когда и сколько. Сразу учту в «на жизнь», цели и «Потяну?»; в этот день спрошу «деньги пришли?». <i>Пример: 20 дек придёт 40 000 → цель «диван к 25 дек» станет реальной.</i></dd>
         <dt>Потяну?</dt><dd>Вводишь трату от 300 ₽ — под суммой сразу ответ: ✓ потянешь (все платежи в срок), ⚠ впритык (дальше придётся ужаться) или ✗ не хватит. <i>Пример: 5 000 — «Потянешь, на жизнь будет 1 055 в день вместо 1 234».</i></dd>
         <dt>Траты за период</dt><dd>В Журнале: выбери Сегодня, Вчера, 3 дня, Неделю, Месяц или свои даты — увидишь сумму, среднее за день, сравнение с прошлым таким же периодом и все записи по дням. Нажми на категорию — останутся только её записи.</dd>
         <dt>Сегодня потрачено</dt><dd>Строка на главной: сколько ты записал трат за сегодня. Нажми — откроется Журнал за сегодня.</dd>
@@ -1345,6 +1352,7 @@ let state=load()||defaults();
   if(state.cc.rate===undefined)state.cc.rate=0;
   if(state.goal===undefined)state.goal=0;
   if(state.goalDate===undefined)state.goalDate='';
+  if(!Array.isArray(state.oneInc))state.oneInc=[];
   if(!Array.isArray(state.pots))state.pots=[];
   if(state.tourDone===undefined)state.tourDone=!!(state.onboarded||state.tx.length||state.incomes.length);
   // разовые траты: с какого месяца начали копить (для равных взносов на дальние траты)
@@ -1398,6 +1406,14 @@ function payList(fromYM,toYM){
       }
     }
   }
+  // разовые поступления (премия, подработка, вернут долг): ждём в свой день, спрашиваем «пришли?», без ответа в кошелёк не добавляю
+  for(const o of state.oneInc||[]){
+    if(!(num(o.amount)>0)||!/^\d{4}-\d{2}-\d{2}$/.test(o.date||''))continue;
+    const ym=o.date.slice(0,7);if(monthNum(ym)<monthNum(fromYM)||monthNum(ym)>monthNum(toYM))continue;
+    const pre='oi'+o.id+'|',tx=state.tx.find(t=>t.srcKey&&t.srcKey.startsWith(pre));
+    if(state.ignoredAuto.some(k=>typeof k==='string'&&k.startsWith(pre)))continue;
+    out.push({key:tx?tx.srcKey:pre+o.date,ym,date:o.date,amount:num(o.amount),name:o.name||'Разовый доход',method:o.method==='cash'?'cash':'card',tx:tx||null,late:!tx&&o.date<=TODAY_ISO,one:true});
+  }
   return out.sort((a,b)=>a.date.localeCompare(b.date));
 }
 /* вопрос «пришла?» устарел: прошла неделя или уже наступила следующая выплата этой же работы */
@@ -1450,7 +1466,7 @@ document.addEventListener('click',e=>{
 });
 function confirmPay(key,date,amount,method){
   const p=payList(addMonths(TODAY_YM,-4),TODAY_YM).find(x=>x.key===key);if(!p||p.tx)return null;
-  const t={id:uid(),srcKey:key,date,type:'inc',category:'Зарплата',amount,method,note:p.name};
+  const t={id:uid(),srcKey:key,date,type:'inc',category:p.one?'Другое':'Зарплата',amount,method,note:p.name};
   state.tx.push(t);if(state.paySnooze)delete state.paySnooze[key];
   return t;
 }
@@ -1478,8 +1494,8 @@ function ccMargin(){const g=Math.max(1,Math.round(num(state.cc.grace)||120));con
 /* даты, когда ожидаются деньги: подтверждённая сегодня зарплата, опоздавшие — завтра, будущие — по плану */
 function plannedExpectedDates(){
   const horizon=addMonths(TODAY_YM,8);
-  const L=expectedPays(horizon).filter(p=>p.amount>0).map(p=>p.date);
-  for(const t of state.tx)if(t.srcKey&&t.type==='inc'&&t.date===TODAY_ISO)L.push(TODAY_ISO);
+  const L=expectedPays(horizon).filter(p=>p.amount>0&&!p.one).map(p=>p.date);
+  for(const t of state.tx)if(t.srcKey&&!t.srcKey.startsWith('oi')&&t.type==='inc'&&t.date===TODAY_ISO)L.push(TODAY_ISO);
   return [...new Set(L)].sort();
 }
 function ccModel(payDates){
@@ -1643,7 +1659,8 @@ function paysFor(ym){
   }
   return L.sort((a,b)=>a.date.localeCompare(b.date));
 }
-function incomeFor(ym){return paysFor(ym).reduce((s,p)=>s+p.amount,0);}
+function oneIncFor(ym){return (state.oneInc||[]).filter(o=>(o.date||'').slice(0,7)===ym&&num(o.amount)>0&&!state.ignoredAuto.some(k=>typeof k==='string'&&k.startsWith('oi'+o.id+'|'))).reduce((s,o)=>s+num(o.amount),0);}
+function incomeFor(ym){return paysFor(ym).reduce((s,p)=>s+p.amount,0)+oneIncFor(ym);}
 /* взнос на кредитку в месяце ym (месячные взносы идут со следующего месяца; в текущем — только если срок в нём или просрочен) */
 function ccDueFor(c,ym){
   if(!(c.ccBase>0))return 0;
@@ -2696,6 +2713,7 @@ function goalEvents(c){
   for(let k=1;k<=24;k++){
     const m=addMonths(NEXT_YM,k),eom=m+'-'+pad(daysInMonth(m));
     for(const p of paysFor(m))ev.push({date:addDaysISO(p.date,delay),amount:p.amount,kind:'inc',label:p.name});
+    for(const p of payList(m,m))if(p.one&&!p.tx)ev.push({date:p.date,amount:p.amount,kind:'inc',label:p.name});
     for(const cr of c.credits)if(cr.active&&monthNum(m)<=monthNum(cr.last))ev.push({date:payDateFor(m,cr.dueDay),amount:-cr.monthly,kind:'pay',label:cr.name});
     for(const x of c.ccSched)if(x.date.slice(0,7)===m)ev.push({date:delay&&paySet.has(x.date)?addDaysISO(x.date,delay):x.date,amount:-x.amount,kind:'pay',label:'Взнос на кредитку'});
     for(const o of state.oneTime)if(!o.done&&o.month===m)ev.push({date:oneDate(o)||eom,amount:-num(o.amount),kind:'pay',label:o.name});
@@ -2734,19 +2752,20 @@ function renderGoal(){
       const k=ev.filter(e=>e.kind==='inc'&&e.date>TODAY_ISO&&e.date<=D).length;
       const need=Math.max(0,g-c.potsTotal),per=k?Math.ceil(need/k/100)*100:need;
       h=`<div class="banner ok" style="margin-top:8px;"><b>✓ Успеваешь.</b> К ${fmtDateRu(D)} сможешь отложить ≈ ${fmt(have)} — так, чтобы потом хватило на жизнь (${lifeTxt}) и все платежи.`
-        +(need>0?`<br>Чтобы деньги не разошлись — ${k?`с каждой зарплаты до этой даты (их ${k}) откладывай в копилку по <b>${fmt(per)}</b>`:`отложи <b>${fmt(need)}</b> в копилку сейчас`}.`:'')+`</div>`;
+        +(need>0?`<br>Чтобы деньги не разошлись — ${k?`с каждого поступления до этой даты (их ${k}) откладывай в копилку по <b>${fmt(per)}</b>`:`отложи <b>${fmt(need)}</b> в копилку сейчас`}.`:'')+`</div>`;
     }else{
       let maxDay=0;if(noLife>=g){let lo=0,hi=life;for(let it=0;it<25;it++){const mid=(lo+hi)/2;if(goalAt(c,ev,D,life,mid)>=g)lo=mid;else hi=mid;}maxDay=lo*12/365;}
       const r=when(life);
       h=`<div class="banner danger" style="margin-top:8px;"><b>✗ К ${fmtDateRu(D)} не успеваешь.</b> При жизни ${lifeTxt} к этой дате свободно будет ≈ ${fmt(Math.max(0,have))} (не считая денег на будущие платежи) — не хватит ${fmt(g-Math.max(0,have))}.`
         +(maxDay>=1?`<br>Успеть можно, только если до ${fmtDateShort(D)} тратить на жизнь не больше <b>${fmt(maxDay)} в день</b> (${plan?"по плану":"сейчас"} ≈ ${fmt(life*12/365)}).`
           :`<br>Даже совсем без трат на жизнь к этой дате свободно было бы только ${fmt(Math.max(0,noLife))} — к этому сроку цель недостижима.`)
-        +`<br>${r?`Реально: <b>≈ ${r}</b>.`:'При таких тратах в ближайшие 2 года не накопится.'}</div>`;
+        +`<br>${r?`Реально: <b>≈ ${r}</b>.`:'При таких тратах в ближайшие 2 года не накопится.'}`
+        +`<div class="goal-more">Ждёшь премию, подработку или продажу? Добавь её как разовый доход — сразу пересчитаю. <button type="button" class="btn small" data-go-oneinc>+ Разовый доход</button></div></div>`;
     }
   }else{
     const r=when(life);
     h=r?`<div class="banner ok" style="margin-top:8px;">${fmt(g)} накопишь <b>≈ ${r}</b>, если тратить на жизнь ${lifeTxt} и платить всё по плану. Хочешь к определённому дню — выбери дату.</div>`
-      :`<div class="banner danger" style="margin-top:8px;">При жизни ${lifeTxt} после всех платежей деньги не копятся — ${fmt(g)} не набрать. Нужно тратить меньше или зарабатывать больше.</div>`;
+      :`<div class="banner danger" style="margin-top:8px;">При жизни ${lifeTxt} после всех платежей деньги не копятся — ${fmt(g)} не набрать. Нужно тратить меньше или зарабатывать больше.<div class="goal-more">Ждёшь премию или подработку? <button type="button" class="btn small" data-go-oneinc>+ Разовый доход</button></div></div>`;
   }
   if(pace&&plan&&pace>plan*1.1){
     const r2=when(pace),have2=D?Math.round(goalAt(c,ev,D,pace)):0;
@@ -2754,7 +2773,9 @@ function renderGoal(){
   }
   const ccAfter=D?c.ccSched.filter(x=>x.date>D).reduce((s,x)=>s+x.amount,0):0;
   if(ccAfter>=1)h+=`<div class="muted" style="margin-top:6px;font-size:13px;">После ${fmtDateShort(D)} на кредитке ещё останется ${fmt(ccAfter)} долга — его гасишь дальше с зарплат, как в плане.</div>`;
-  h+=`<div class="muted" style="margin-top:6px;font-size:13px;">Считаю по дням: все зарплаты (с подстраховкой), кредиты, кредитка, разовые траты — каждая в свою дату.</div>`;
+  {const oi=(state.oneInc||[]).filter(o=>num(o.amount)>0&&o.date>TODAY_ISO&&!state.tx.some(t=>t.srcKey&&t.srcKey.startsWith('oi'+o.id+'|'))&&!state.ignoredAuto.some(k=>typeof k==='string'&&k.startsWith('oi'+o.id+'|')));
+   if(oi.length)h+=`<div class="muted" style="margin-top:6px;font-size:13px;">Учёл разовые поступления: ${oi.map(o=>esc(o.name||'доход')+' +'+fmtN(o.amount)+' ('+fmtDateShort(o.date)+')').join(', ')}.</div>`;}
+  h+=`<div class="muted" style="margin-top:6px;font-size:13px;">Считаю по дням: все зарплаты (с подстраховкой), разовые поступления, кредиты, кредитка, разовые траты — каждый в свою дату.</div>`;
   el.innerHTML=h+'<button class="btn small" id="btnGoalClear" style="margin-top:8px;">Убрать цель</button>';
 }
 $('#btnGoal').addEventListener('click',()=>{
@@ -3386,7 +3407,7 @@ function affordCheck(){
   const z0=minWith(B1,0);
   if(z0.mn<0){
     box.className='tx-check bad';
-    box.innerHTML=`<b>✗ Не потянешь.</b> ${fmtDateShort(addDaysISO(TODAY_ISO,z0.at))} не хватит ${fmt(-z0.mn)} на платежи — даже если больше ничего не тратить.`;
+    box.innerHTML=`<b>✗ Не потянешь.</b> ${fmtDateShort(addDaysISO(TODAY_ISO,z0.at))} не хватит ${fmt(-z0.mn)} на платежи — даже если больше ничего не тратить. Ждёшь ещё деньги (премия, подработка)? Добавь их в «План → Доходы и расходы → Разовые поступления» — пересчитаю.`;
   }else if(minWith(B1,lifeDay).mn>=0){
     box.className='tx-check';
     box.innerHTML=`<b>✓ Потянешь.</b> Все платежи — в срок, жизнь по плану (${fmt(life)}/мес) остаётся. На жизнь до конца ${gen} можно будет ≈ ${fmt(y1)} в день вместо ${fmt(y0)}; накопится на ${fmt(X)} меньше.${credit}`;
@@ -3552,17 +3573,17 @@ function renderPayAsk(c){
   box.innerHTML=list.map(p=>{
     const d=daysUntil(p.date),when=d===0?'сегодня':(d===-1?'вчера':fmtDateShort(p.date));
     return `<div class="pay-ask" data-key="${esc(p.key)}">
-      <div class="pa-t">${esc(p.name)}: зарплата пришла?</div>
+      <div class="pa-t">${esc(p.name)}: ${p.one?'деньги пришли?':'зарплата пришла?'}</div>
       <div class="pa-s">По плану ${when} — <b>${fmt(p.amount)}</b> ${p.method==='cash'?'наличными':'на карту'}.${d<-PAY_STALE?' Больше недели без ответа — в прогнозе её пока не считаю.':d<0?' Пока не ответишь, считаю, что денег ещё нет, а придут завтра.':''}</div>
       ${fixedAfter(p)?`<div class="pa-warn">После ${fmtDateShort(p.date)} ты вручную поправлял ${p.method==='cash'?'наличные':'карту'} (${fixedAfter(p)}). Если зарплата уже была в той сумме — нажми «Уже учтена», иначе она посчитается дважды.</div>`:''}
-      <div class="pa-btns">${(p.method==='cash'?['cash','card']:['card','cash']).map((m,k)=>`<button type="button" class="btn${k?'':' primary'}" data-pa="yes" data-m="${m}">Пришла ${m==='cash'?'наличными':'на карту'}</button>`).join('')}<button type="button" class="btn" data-pa="wait">Ещё нет</button></div>
+      <div class="pa-btns">${(p.method==='cash'?['cash','card']:['card','cash']).map((m,k)=>`<button type="button" class="btn${k?'':' primary'}" data-pa="yes" data-m="${m}">${p.one?'Пришли':'Пришла'} ${m==='cash'?'наличными':'на карту'}</button>`).join('')}<button type="button" class="btn" data-pa="wait">Ещё нет</button></div>
       <div class="pa-form">
         <div class="field pa-where"><label>Куда пришла</label><div class="seg pa-seg"><button type="button" data-pm="card">На карту</button><button type="button" data-pm="cash">Наличными</button></div><input type="hidden" class="pa-m" value="${p.method==='cash'?'cash':'card'}"></div>
         <div class="field"><label>Когда пришла</label><input type="date" class="pa-date" value="${p.date}" max="${TODAY_ISO}"></div>
         <div class="field"><label>Сколько, ₽</label><input type="number" inputmode="decimal" class="pa-amt" value="${Math.round(p.amount)}"></div>
         <button type="button" class="btn primary" data-pa="save">Записать</button>
       </div>
-      <div class="pa-links"><button type="button" class="pa-no" data-pa="already">Уже учтена — я поправлял баланс</button><button type="button" class="pa-no" data-pa="skip">В этом месяце её не будет</button></div>
+      <div class="pa-links"><button type="button" class="pa-no" data-pa="already">Уже учтена — я поправлял баланс</button><button type="button" class="pa-no" data-pa="skip">${p.one?'Не придут':'В этом месяце её не будет'}</button></div>
     </div>`;}).join('');
 }
 document.addEventListener('click',e=>{
@@ -3586,7 +3607,7 @@ document.addEventListener('click',e=>{
     state.ignoredAuto.push(key);save();renderComputed(true);
     showToast(`Отметил: «${esc(p.name)}» за ${fmtDateShort(p.date)} уже в балансе — второй раз не прибавляю.`);return;}
   if(act==='skip'){
-    if(!confirm(`«${p.name}» по плану ${fmtDateShort(p.date)} не придёт в этом месяце? Уберу её из расчётов.`))return;
+    if(!confirm(p.one?`«${p.name}» ${fmt(p.amount)} не придут? Уберу из расчётов.`:`«${p.name}» по плану ${fmtDateShort(p.date)} не придёт в этом месяце? Уберу её из расчётов.`))return;
     state.ignoredAuto.push(key);save();renderComputed(true);
     showToast('Убрал эту выплату из расчётов. Если всё-таки придёт — запиши через «+» → Доход → Зарплата.','warn');return;}
   if(act==='save'){
@@ -3598,11 +3619,11 @@ document.addEventListener('click',e=>{
     const m=card.querySelector('.pa-m').value==='cash'?'cash':'card';
     const t=confirmPay(key,date,amt,m);
     if(!t){renderComputed(true);showToast('Эта зарплата уже записана — второй раз не добавляю.','warn');return;}
-    save();renderComputed(true);
+    save();renderComputed(true);try{renderOneInc();}catch(e){}
     const diff=amt-p.amount;
     showToast(`Записал: +${fmt(amt)} ${m==='cash'?'наличными':'на карту'} · ${esc(p.name)}, ${fmtDateShort(date)}${Math.abs(diff)>=1?` (${diff>0?'на '+fmt(diff)+' больше':'на '+fmt(-diff)+' меньше'} плана)`:''}`
       +balanceDiff(before,compute())
-      +(m!==p.method?`<br>В этот раз ${m==='cash'?'наличными':'на карту'}. В плане по-прежнему «${p.method==='cash'?'наличными':'на карту'}» — если теперь всегда так, поменяй в «План → Доходы и расходы».`:''));
+      +(m!==p.method&&!p.one?`<br>В этот раз ${m==='cash'?'наличными':'на карту'}. В плане по-прежнему «${p.method==='cash'?'наличными':'на карту'}» — если теперь всегда так, поменяй в «План → Доходы и расходы».`:''));
   }
 });
 
@@ -3900,6 +3921,7 @@ function renderSetup(){
         :'<button class="btn small ok-btn" data-payone="'+o.id+'" data-how="card" title="Запишет трату в журнал: с карты">Оплатил картой</button><button class="btn small" data-payone="'+o.id+'" data-how="cash" title="Запишет трату в журнал: наличными">Наличными</button>'+((state.cc.limit>0||c.debt>0)?'<button class="btn small" data-payone="'+o.id+'" data-how="credit" title="Запишет трату в журнал: с кредитки — долг по кредитке вырастет">Кредиткой</button>':'')+'<button class="btn small" data-closeone="'+o.id+'" title="Убрать из планов без записи в журнал — деньги в кошельке не изменятся">Отменилась</button>'}</div></div>`;
   });
   $('#oneTimeForm').innerHTML=h;
+  renderOneInc();
   $('#ccLimit').value=state.cc.limit;
   $('#ccDeadline').value=state.cc.deadline;
   $('#ccStartField').style.display=num(state.start.creditDebt)>0?'':'none';
@@ -3908,6 +3930,47 @@ function renderSetup(){
   ccSetupHint();
   $('#ccRate').value=state.cc.rate;
 }
+function renderOneInc(){
+  const el=$('#oneIncForm');if(!el)return;
+  const L=state.oneInc||[];
+  el.innerHTML=L.map((o,k)=>{
+    const pre='oi'+o.id+'|',tx=state.tx.find(t=>t.srcKey&&t.srcKey.startsWith(pre)),skip=state.ignoredAuto.some(x=>typeof x==='string'&&x.startsWith(pre));
+    const st=tx?`<span class="pill p-inc">пришло ${fmt(tx.amount)} · ${fmtDateShort(tx.date)}</span>`
+      :skip?'<span class="pill">не пришло — не учитываю</span>'
+      :(o.date&&o.date<=TODAY_ISO?'<span class="muted">жду ответа на главной: «деньги пришли?»</span>':(o.date&&num(o.amount)>0?`<span class="muted">учтено в расчётах — жду ${fmtDateShort(o.date)}</span>`:'<span class="muted" style="color:var(--amber)">впиши сумму и дату — тогда учту</span>'));
+    const lock=tx||skip?'disabled':'';
+    return `<div class="item ${tx||skip?'done-item':''}" data-oinc="${o.id}">
+      <div class="item-h"><span class="nb">${k+1}</span><input type="text" class="oi-name" value="${esc(o.name||'')}" placeholder="например, Премия" ${lock}><button class="del" data-deloinc="${o.id}" aria-label="Удалить">✕</button></div>
+      <div class="pay-grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);">
+        <label class="field"><span>Когда придёт</span><input type="date" class="oi-date" value="${o.date||''}" ${lock}></label>
+        <label class="field"><span>Сумма, ₽</span><input type="number" class="oi-amt" value="${num(o.amount)||''}" inputmode="numeric" placeholder="0" ${lock}></label>
+        <label class="field"><span>Куда</span><select class="oi-method" ${lock}><option value="card" ${o.method!=='cash'?'selected':''}>на карту</option><option value="cash" ${o.method==='cash'?'selected':''}>наличными</option></select></label>
+      </div>
+      <div class="item-foot">${st}</div></div>`;}).join('');
+}
+document.addEventListener('click',e=>{if(!e.target.closest('[data-go-oneinc]'))return;
+  switchTab('setup');const card=$('#setIncCard');try{setFold(card,false);}catch(err){}
+  state.oneInc.push({id:uid(),name:'',amount:0,date:addDaysISO(TODAY_ISO,7),method:'card'});save();renderOneInc();
+  setTimeout(()=>{const it=document.querySelector('#oneIncForm .item:last-child');if(it){it.scrollIntoView({block:'center'});const n=it.querySelector('.oi-name');n&&n.focus({preventScroll:true});}},120);});
+$('#addOneInc').addEventListener('click',()=>{if(!Array.isArray(state.oneInc))state.oneInc=[];
+  state.oneInc.push({id:uid(),name:'',amount:0,date:addDaysISO(TODAY_ISO,7),method:'card'});save();renderOneInc();focusNew('#oneIncForm .item:last-child .oi-name');});
+document.getElementById('oneIncForm').addEventListener('input',e=>{
+  const it=e.target.closest('[data-oinc]');if(!it)return;const o=state.oneInc.find(x=>x.id===+it.dataset.oinc);if(!o)return;
+  if(e.target.classList.contains('oi-name'))o.name=e.target.value;
+  else if(e.target.classList.contains('oi-amt'))o.amount=num(e.target.value);
+  else return;
+  setupChanged();});
+document.getElementById('oneIncForm').addEventListener('change',e=>{
+  const it=e.target.closest('[data-oinc]');if(!it)return;const o=state.oneInc.find(x=>x.id===+it.dataset.oinc);if(!o)return;
+  if(e.target.classList.contains('oi-date'))o.date=e.target.value;
+  else if(e.target.classList.contains('oi-method'))o.method=e.target.value;
+  else return;
+  setupChanged();renderOneInc();});
+document.getElementById('oneIncForm').addEventListener('click',e=>{
+  const d=e.target.closest('[data-deloinc]');if(!d)return;const id=+d.dataset.deloinc,o=state.oneInc.find(x=>x.id===id);if(!o)return;
+  const got=state.tx.some(t=>t.srcKey&&t.srcKey.startsWith('oi'+id+'|'));
+  if(!confirm(got?`Убрать «${o.name||'разовый доход'}» из списка? Запись о том, что деньги пришли, останется в журнале.`:`Удалить «${o.name||'разовый доход'}»? Эти деньги перестану ждать.`))return;
+  state.oneInc=state.oneInc.filter(x=>x.id!==id);setupChanged();renderOneInc();});
 const focusNew=sel=>setTimeout(()=>{const el=document.querySelector(sel);if(el){el.focus();el.select&&el.select();}},30);
 $('#addIncome').addEventListener('click',()=>{state.incomes.push({id:uid(),name:'Работа',from:TODAY_ISO,pays:[{day:10,amount:0,method:'card'}]});renderSetup();setupChanged();focusNew('#incomesForm .item:last-child .pay-amt');});
 $('#addCredit').addEventListener('click',()=>{state.credits.push({id:uid(),name:'Кредит',payment:0,dueDay:15,last:ONGOING,lastPaid:'',added:TODAY_ISO});renderSetup();setupChanged();focusNew('#creditsForm .item:last-child .cr-name');});
