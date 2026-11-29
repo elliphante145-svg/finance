@@ -299,8 +299,8 @@
     #txForm{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
     #txForm .field{min-width:0 !important;}
     #txForm .field input,#txForm .field select{width:100% !important;}
-    #fAmt{order:1;} #fMethod{order:2;} #txCatField{order:3;} #fType{order:4;} #txOneField,#txDebtField{order:5;grid-column:1/-1;}
-    #fDate{order:6;} #fNote{order:7;} #fAdd{order:8;grid-column:1/-1;} #fAdd label{display:none;} #fAdd .btn{width:100%;min-height:48px;font-size:16px;}
+    #fAmt{order:1;} #fAdd{order:2;} #txCheck{order:3;grid-column:1/-1;} #fMethod{order:4;} #txCatField{order:5;} #fType{order:6;} #txOneField,#txDebtField{order:7;grid-column:1/-1;}
+    #fDate{order:8;} #fNote{order:9;} #fAdd .btn{width:100%;min-height:48px;font-size:16px;}
   }
   /* обучение */
   #tour{position:fixed;z-index:70;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:440px;margin-left:auto;
@@ -389,6 +389,20 @@
   .cc-tr{margin:8px 0 4px;display:flex;flex-direction:column;gap:6px;}
   .cc-tr-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;font-size:14px;color:var(--ink);}
   .cc-tr-row small{grid-column:1/-1;font-size:12px;color:var(--muted);}
+  .cc-tr-row small b{color:var(--ink);font-weight:600;}
+  .pr-list{display:flex;flex-direction:column;gap:6px;margin:8px 0 6px;}
+  .pr-list label{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:2px 10px;align-items:center;font-size:14px;cursor:pointer;}
+  .pr-list label .muted{grid-column:2;font-size:12px;}
+  .pr-list label b{grid-column:3;grid-row:1;white-space:nowrap;}
+  .pr-list input{width:18px;height:18px;grid-row:1/3;margin:0;}
+  .goal-d{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);}
+  .tx-check:empty{display:none;}
+  .tx-check{flex-basis:100%;font-size:13.5px;line-height:1.45;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--green) 13%,transparent);color:var(--ink);}
+  .tx-check.warn{background:color-mix(in srgb,var(--amber) 16%,transparent);}
+  .tx-check.bad{background:color-mix(in srgb,var(--red) 14%,transparent);}
+  .sub-real{margin-top:3px;font-size:12px;color:var(--amber);}
+  .cc-ok{margin:8px 0 2px;padding:8px 10px;border-radius:10px;font-size:13px;background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--ink);}
+  .cc-ok.bad{background:color-mix(in srgb,var(--red) 14%,transparent);}
   /* «На что уходят деньги»: палитра категорий в тон приложению (лес, мох, охра, терракота, слива) */
   :root{--sp-1:#2F6B55;--sp-2:#4D7A9C;--sp-3:#B08A3E;--sp-4:#C2683F;--sp-5:#8F5876;--sp-6:#7FA05E;--sp-7:#5E6E78;--sp-8:#6E7AAE;--sp-9:#C9A27A;--sp-10:#8C6A54;--sp-11:#B9776B;--sp-12:#4F8C86;--sp-o:#ABA69B;--sp-gloss:.34;--sp-shade:.16;}
   :root[data-theme="dark"]{--sp-1:#6FB396;--sp-2:#86ADCB;--sp-3:#D9B567;--sp-4:#E38F68;--sp-5:#C48AAB;--sp-6:#A9C788;--sp-7:#9AABB5;--sp-8:#A3ADDB;--sp-9:#E2C49E;--sp-10:#C29D84;--sp-11:#E0A194;--sp-12:#86C2BB;--sp-o:#6F7A75;--sp-gloss:.16;--sp-shade:.28;}
@@ -573,7 +587,7 @@
   .scrim{position:fixed;inset:0;background:var(--scrim);opacity:0;pointer-events:none;z-index:80;transition:opacity .22s cubic-bezier(.23,1,.32,1);}
   .scrim.open{opacity:1;pointer-events:auto;transition-duration:.36s;}
   .sheet{position:fixed;left:0;right:0;bottom:0;z-index:81;max-height:88vh;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;
-    background:var(--sheet);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
+    background:var(--sheet);
     border-radius:28px 28px 0 0;box-shadow:0 -8px 40px rgba(0,0,0,.18);padding:0 18px calc(20px + env(safe-area-inset-bottom));
     transform:translateY(105%);visibility:hidden;transition:transform .26s cubic-bezier(.23,1,.32,1),visibility 0s linear .26s;}
   .sheet.open{transform:translateY(0);visibility:visible;transition:transform .42s var(--spring),visibility 0s;}
@@ -844,7 +858,7 @@
     </label>
     <div class="slider-row">
       <div class="top-row"><span>Траты на жизнь</span><span class="val" id="slSpendVal"></span></div>
-      <div class="explain">Сколько планируешь тратить на повседневное: еда, проезд, быт, мелочи. Это твой прогноз для самого себя.</div>
+      <div class="explain"><b>Все обычные траты за месяц</b>, не только еда: продукты, машина и бензин, связь, кафе, одежда, мелочи. Не входят: кредиты, кредитка, разовые траты из плана и копилки — они считаются отдельно.</div>
       <input type="range" id="slSpend" min="0" max="30000" step="500">
     </div>
     <div class="slider-row">
@@ -998,8 +1012,10 @@
     <h2>Цель</h2>
     <div class="row">
       <input type="number" id="goalAmount" inputmode="numeric" style="width:150px;" placeholder="например 50000"> ₽
-      <button class="btn primary small" id="btnGoal">Посчитать, к какому сроку</button>
-      <span class="muted" id="goalHint">на подушку, технику, отпуск — что угодно</span>
+      <label class="goal-d">к дате <input type="date" id="goalDate"></label>
+      <button class="btn primary small" id="btnGoal">Посчитать</button>
+    </div>
+    <div class="muted" id="goalHint" style="font-size:13px;margin-top:4px;">Дата — необязательно. Без неё скажу, когда накопится; с ней — успеваешь ли и сколько откладывать с зарплаты.
     </div>
     <div id="goalResult"></div>
   </div>
@@ -1051,7 +1067,7 @@
         <dt>Деньги сейчас</dt><dd>Наличные + карта. Копилки и кредитка сюда не входят.</dd>
         <dt>На жизнь до конца месяца</dt><dd>Что есть + что придёт − все платежи − подушка. Считаю до конца следующего месяца, чтобы платёж 1-го числа не стал сюрпризом.</dd>
         <dt>Накопится</dt><dd>Сколько останется к концу следующего месяца, если жить по плану. <i>Минус — по плану денег не хватит.</i></dd>
-        <dt>Траты на жизнь</dt><dd>Повседневное: еда, проезд, мелочи, кафе. Кредиты и разовые траты сюда не входят.</dd>
+        <dt>Траты на жизнь</dt><dd>Все обычные траты за месяц — не только еда: продукты, машина, связь, кафе, одежда, мелочи. Не входят кредиты, кредитка, разовые траты из плана и копилки. <i>Пример: еда 18 000 + машина 6 000 + остальное 6 000 → план 30 000.</i></dd>
         <dt>Подушка</dt><dd>Сколько хочешь откладывать каждый месяц. Эти деньги не попадают в лимит на день.</dd>
         <dt>Разовая трата</dt><dd>Крупная трата с месяцем: подарок, ремонт, отпуск. <i>Отпуск 30 000 через 4 месяца → копим по 7 500 в месяц.</i></dd>
         <dt>Кредит и кредитка</dt><dd>Кредит — платёж каждый месяц. Кредитка — долг, который нужно вернуть до даты из банка, чтобы не было процентов.</dd>
@@ -1064,7 +1080,9 @@
         <dt>Другое и мелочи</dt><dd>Небольшие категории, собранные в одну серую строку, чтобы круг не дробился. Под строкой видно, что в неё вошло.</dd>
         <dt>Зарплата пришла?</dt><dd>Зарплата сама не записывается. В день выплаты на главной спрошу: «Пришла на карту» или «Пришла наличными» — выбери, куда пришли деньги в этот раз (план не меняется), и укажи, когда и сколько пришло на самом деле (можно больше или меньше плана); «Ещё нет» — спрошу завтра. Не ответил неделю или уже наступила следующая выплата — вопрос исчезнет, и эти деньги я больше не жду. Пришли позже — запиши через «+» → Доход → Зарплата, я спрошу, к какой выплате их отнести. Если такую зарплату ты уже отметил — предупрежу «Не задвоилось?» и предложу удалить лишнюю запись.</dd>
         <dt>Список трат в категории</dt><dd>В «На что уходят деньги» нажми на категорию — раскроется, на что именно ушли деньги за выбранный месяц. <i>Разовая трата → «Подарок маме 5 000», «Ремонт телефона 3 200».</i></dd>
-        <dt>Кредитка по месяцам</dt><dd>У покупок каждого месяца свой срок без процентов: купил в ноябре — банк ждёт до 28 февраля. Гашу раньше — за 105 дней из 120, чтобы был запас 15 дней.</dd>
+        <dt>Кредитка по месяцам</dt><dd>У покупок каждого месяца свой срок без процентов — до конца 3-го месяца: купил в ноябре — банк ждёт до 28 февраля, в декабре — до 31 марта. Гашу раньше, с запасом 15 дней. Зелёная плашка «✓ процентов не будет» значит: вносишь по плану — в льготный период укладываешься. <i>Пример: долг 8 260 без % до 31 янв, по плану закроешь 15 янв — на 16 дней раньше.</i></dd>
+        <dt>Цель к дате</dt><dd>Впиши сумму и, если надо, дату. Скажу, успеваешь ли и сколько откладывать с каждой зарплаты — или к какому дню реально накопишь. Считаю по дням со всеми платежами, и так, чтобы после этого хватило на жизнь. <i>Пример: 45 000 к 20 дек — не успеваешь, реально ≈ к марту.</i></dd>
+        <dt>Потяну?</dt><dd>Вводишь трату от 300 ₽ — под суммой сразу ответ: ✓ потянешь (все платежи в срок), ⚠ впритык (дальше придётся ужаться) или ✗ не хватит. <i>Пример: 5 000 — «Потянешь, на жизнь будет 1 055 в день вместо 1 234».</i></dd>
         <dt>Траты за период</dt><dd>В Журнале: выбери Сегодня, Вчера, 3 дня, Неделю, Месяц или свои даты — увидишь сумму, среднее за день, сравнение с прошлым таким же периодом и все записи по дням. Нажми на категорию — останутся только её записи.</dd>
         <dt>Сегодня потрачено</dt><dd>Строка на главной: сколько ты записал трат за сегодня. Нажми — откроется Журнал за сегодня.</dd>
         <dt>Дата разовой траты</dt><dd>Число, к которому нужны деньги. Ближе месяца — сумма откладывается заранее и лимит на день её учитывает. Дальше — откладываю понемногу каждый месяц.</dd>
@@ -1110,6 +1128,7 @@
     <div class="row" id="txForm">
       <div class="field" id="fDate"><label>Дата</label><input type="date" id="txDate"></div>
       <div class="field" id="fAmt"><label>Сумма, ₽</label><input type="number" id="txAmount" inputmode="numeric" style="width:120px;" min="1" step="50"></div>
+      <div class="tx-check" id="txCheck" aria-live="polite"></div>
       <div class="field" id="fType"><label>Тип</label>
         <select id="txType">
           <option value="exp">Трата</option>
@@ -1131,7 +1150,7 @@
           <option value="credit" id="txMethodCredit">Кредитка</option>
         </select>
       </div>
-      <div class="field" id="fNote" style="flex:1;min-width:160px;"><label>Примечание</label><input type="text" id="txNote" placeholder="необязательно"></div>
+      <div class="field" id="fNote" style="flex:1;min-width:160px;"><label>Примечание</label><input type="text" id="txNote" placeholder="необязательно" enterkeyhint="done"></div>
       <div class="field" id="fAdd"><label>&nbsp;</label><button class="btn primary" id="txAdd">Добавить</button></div>
     </div>
     <div class="footer-note">Зарплату по плану отмечай на главной в «Зарплата пришла?» — там же выбери, на карту или наличными. Так она не посчитается дважды. Платежи по кредитам — кнопкой «Внёс» на главной.</div>
@@ -1325,6 +1344,7 @@ let state=load()||defaults();
   state.credits.forEach(cr=>{if(cr.rate===undefined)cr.rate=0;});
   if(state.cc.rate===undefined)state.cc.rate=0;
   if(state.goal===undefined)state.goal=0;
+  if(state.goalDate===undefined)state.goalDate='';
   if(!Array.isArray(state.pots))state.pots=[];
   if(state.tourDone===undefined)state.tourDone=!!(state.onboarded||state.tx.length||state.incomes.length);
   // разовые траты: с какого месяца начали копить (для равных взносов на дальние траты)
@@ -1442,13 +1462,18 @@ function daysBetween(a,b){return Math.round((new Date(b+'T00:00:00')-new Date(a+
 function ccBankDl(ym){
   const due=state.cc.dueBy||{};
   if(due[ym])return due[ym];
-  // есть дата из банка для другого месяца — тот же отступ от 1-го числа месяца покупок
+  const eom=m=>m+'-'+pad(daysInMonth(m));
+  // есть дата из банка для другого месяца — тот же сдвиг в месяцах (и «конец месяца», если там конец месяца)
   const known=Object.keys(due).filter(k=>/^\d{4}-\d{2}$/.test(k)&&/^\d{4}-\d{2}-\d{2}$/.test(due[k])).sort();
-  if(known.length){const k=known[known.length-1];return addDaysISO(ym+'-01',daysBetween(k+'-01',due[k]));}
+  if(known.length){const k=known[known.length-1],kd=due[k],kdM=kd.slice(0,7);
+    const tgt=addMonths(ym,monthNum(kdM)-monthNum(k));
+    if(+kd.slice(8)===daysInMonth(kdM))return eom(tgt);
+    return tgt+'-'+pad(Math.min(+kd.slice(8),daysInMonth(tgt)));}
   const g=Math.max(1,Math.round(num(state.cc.grace)||120));
-  return addDaysISO(ym+'-01',g-1);   // 120 дней с 1-го числа: покупки ноября → 28 февраля
+  // «120 дней»: банк ждёт до конца 3-го месяца после месяца покупок — ноябрь → 28 фев, декабрь → 31 мар
+  if(g>=115&&g<=125)return eom(addMonths(ym,3));
+  return addDaysISO(ym+'-01',g-1);
 }
-/* за сколько дней до срока банка гасим (120 − 105 = 15) */
 function ccMargin(){const g=Math.max(1,Math.round(num(state.cc.grace)||120));const pi=Math.round(num(state.cc.payIn)||g-15);return Math.max(0,g-Math.min(g,pi));}
 /* даты, когда ожидаются деньги: подтверждённая сегодня зарплата, опоздавшие — завтра, будущие — по плану */
 function plannedExpectedDates(){
@@ -2516,7 +2541,14 @@ function renderDash(c){
   fs.textContent=(endSave<0?'−':'+')+fmt(Math.abs(endSave));
   fs.classList.toggle('red-txt',endSave<0);
   fs.classList.toggle('green-txt',endSave>=0);
-  $('#forecastSaveSub').innerHTML=foldSub('save',saveSub.split(':')[0],saveSub+(endSave<0?' — урежь план/разовые':' — их можно отложить на цель'));
+  // честная вторая цифра: если тратить в том же темпе, что в этом месяце, а не по плану
+  let realShort='',realLong='';
+  if(follow&&planLife>0&&factLife>1000&&NOW.getDate()>=5&&avgDayFact*30>planLife*1.1){
+    const endReal=Math.round(longFree+svBack-avgDayFact*daysLong-ccBeyond);
+    realShort=`<div class="sub-real">если тратить как сейчас (~${fmtN(Math.round(avgDayFact*30/100)*100)}/мес): <b>${endReal<0?'−':'+'}${fmtN(Math.abs(endReal))} ₽</b></div>`;
+    realLong=`<br><br>Но сейчас ты тратишь на жизнь ≈ ${fmt(avgDayFact)} в день (≈ ${fmt(avgDayFact*30)} в месяц) — больше плана. В таком темпе к концу ${curMonthGen} будет <b>${endReal<0?'минус '+fmt(-endReal):fmt(endReal)}</b>. Честнее поднять план до реального или урезать траты.`;
+  }
+  $('#forecastSaveSub').innerHTML=foldSub('save',saveSub.split(':')[0]+realShort,saveSub+(endSave<0?' — урежь план/разовые':' — их можно отложить на цель')+realLong);
   // строка: план-тумблер уже в разметке; начисления + совет об экономии
   $('#followPlan').checked=follow;
   const ph=[];
@@ -2557,8 +2589,12 @@ function renderDash(c){
   if(c.hasCC&&c.debt>0){
     const sch=c.ccSched,shown=sch.slice(0,4),tr=c.ccTr.filter(x=>x.left>=1),g=Math.round(num(state.cc.grace)||120);
     dl.push(`<div class="card stat r"><div class="lbl">Кредитка — должен банку</div><div class="big num-red">${fmt(c.debt)}</div>
-      ${tr.length?`<div class="cc-tr">${tr.map(x=>`<div class="cc-tr-row"><span>${esc(x.label[0].toUpperCase()+x.label.slice(1))}</span><b>${fmt(x.left)}</b><small>${x.overdue?'<span style="color:var(--red)">срок банка прошёл '+fmtDateShort(x.bankDl)+'</span>':`гашу до ${fmtDateShort(x.target)} · банк до ${fmtDateShort(x.bankDl)}`}</small></div>`).join('')}</div>
-        <div class="hint">Гашу за ${Math.max(1,g-ccMargin())} дней из ${g} — запас ${ccMargin()} дн. до срока банка.</div>`:''}
+      ${tr.length?`<div class="cc-tr">${tr.map(x=>{const end=x.plan&&x.plan.length?x.plan[x.plan.length-1].date:null,early=end?daysBetween(end,x.bankDl):0;
+          return `<div class="cc-tr-row"><span>${esc(x.label[0].toUpperCase()+x.label.slice(1))}</span><b>${fmt(x.left)}</b><small>${x.overdue?'<span style="color:var(--red)">срок банка прошёл '+fmtDateShort(x.bankDl)+' — начисляются проценты</span>':`без % до <b>${fmtDateShort(x.bankDl)}</b>${end?` · по плану закроешь ${fmtDateShort(end)}${early>0?` — на ${early} ${plural(early,'день','дня','дней')} раньше`:''}`:''}`}</small></div>`;}).join('')}</div>
+        ${(()=>{const late=tr.filter(x=>x.overdue||(x.plan&&x.plan.length&&x.plan[x.plan.length-1].date>x.bankDl));
+          return late.length?`<div class="cc-ok bad">⚠ К сроку банка не успеваешь — на остаток пойдут проценты. Внеси, сколько можешь, пораньше.</div>`
+            :`<div class="cc-ok">✓ Будешь вносить по плану ниже — <b>процентов не будет</b>. Пропустил взнос — план сам пересчитается.</div>`;})()}
+        <div class="hint">Купишь сейчас (${MONTHS_FULL[+TODAY_YM.slice(5)-1].toLowerCase()}) — без % до ${fmtDateShort(ccBankDl(TODAY_YM))}. Запас до срока банка — ${ccMargin()} дн., на случай задержки зарплаты.</div>`:''}
       ${sch.length?`<div class="cc-plan"><div class="cc-h">${sch.length>1?`Клади с каждой зарплаты — и всё будет погашено раньше срока:`:'Внести:'}</div>
         <ol>${shown.map(x=>`<li><span>${x.date===TODAY_ISO?'сегодня':fmtDateShort(x.date)}</span><b>${fmt(x.amount)}</b></li>`).join('')}${sch.length>shown.length?`<li class="muted"><span>и ещё ${sch.length-shown.length} взн.</span><span>до ${fmtDateShort(sch[sch.length-1].date)}</span></li>`:''}</ol>
         <div class="muted" style="font-size:12px;">Внёс — запиши «+» → «Взнос на кредитку». План пересчитается.</div></div>`:''}
@@ -2645,65 +2681,91 @@ $('#followPlan').addEventListener('change',e=>{
   renderComputed(false);
 });
 /* цель накопления */
-function goalMonthlyFree(){
-  // сколько в месяц реально остаётся сверх жизни (по плану или по факту)
-  const c=compute();
-  const nearOneSum=state.oneTime.filter(o=>o.month===NEXT_YM&&!o.done).reduce((s,o)=>s+num(o.amount),0);
-  const ccNext=ccDueFor(c,NEXT_YM);
-  const credNext=c.credits.filter(cr=>cr.active&&monthNum(NEXT_YM)<=monthNum(cr.last)).reduce((s,cr)=>s+cr.monthly,0);
-  const manual=c.debtsNoDl.length?state.plan.debtsPay:0;
-  const monthInc=incomeFor(NEXT_YM);
-  const hard=ccNext+credNext+manual+nearOneSum+sinkFor(NEXT_YM)+debtsAutoFor(c,NEXT_YM)+state.plan.savings;
-  const free=monthInc-hard; // минус жизнь
-  const life=(state.plan.follow!==false&&state.plan.spending>0)?state.plan.spending
-    :(factSpentLife(TODAY_YM)>1000?Math.round(factSpentLife(TODAY_YM)/Math.max(1,NOW.getDate())*30):Math.round(monthInc*0.3/500)*500);
-  return {free:free-life,life,monthInc,hard,nearOneSum};
+/* ===== Цель: сколько денег будет к дате — день за днём, с реальными платежами каждого месяца ===== */
+function goalLife(){
+  const plan=(state.plan.follow!==false&&num(state.plan.spending)>0)?num(state.plan.spending):0;
+  let pace=0;const pm=addMonths(TODAY_YM,-1);
+  if(NOW.getDate()>=5){const f=factSpentLife(TODAY_YM);if(f>1000)pace=f/NOW.getDate()*30;}
+  else if(!state.created||state.created<=pm+'-05'){const f=factSpentLife(pm);if(f>1000)pace=f;}
+  pace=Math.round(pace/500)*500;
+  return {plan,pace,life:plan||pace||Math.round(incomeFor(NEXT_YM)*0.3/500)*500};
 }
+function goalEvents(c){
+  const ev=cashEvents(c).slice();
+  const delay=num(state.plan.payDelay)||0,paySet=new Set(plannedExpectedDates());
+  for(let k=1;k<=24;k++){
+    const m=addMonths(NEXT_YM,k),eom=m+'-'+pad(daysInMonth(m));
+    for(const p of paysFor(m))ev.push({date:addDaysISO(p.date,delay),amount:p.amount,kind:'inc',label:p.name});
+    for(const cr of c.credits)if(cr.active&&monthNum(m)<=monthNum(cr.last))ev.push({date:payDateFor(m,cr.dueDay),amount:-cr.monthly,kind:'pay',label:cr.name});
+    for(const x of c.ccSched)if(x.date.slice(0,7)===m)ev.push({date:delay&&paySet.has(x.date)?addDaysISO(x.date,delay):x.date,amount:-x.amount,kind:'pay',label:'Взнос на кредитку'});
+    for(const o of state.oneTime)if(!o.done&&o.month===m)ev.push({date:oneDate(o)||eom,amount:-num(o.amount),kind:'pay',label:o.name});
+    const da=debtsAutoFor(c,m);if(da)ev.push({date:eom,amount:-da,kind:'pay',label:'Долги'});
+    if(c.debtsNoDl.length&&state.plan.debtsPay)ev.push({date:eom,amount:-state.plan.debtsPay,kind:'pay',label:'Долги без срока'});
+  }
+  return ev.sort((a,b)=>a.date.localeCompare(b.date));
+}
+/* сколько можно забрать на цель в день k и при этом не уйти в минус ни в один день после:
+   баланс по дням (нал + карта + копилки, минус жизнь), берём минимум от этого дня и дальше */
+function goalCurve(c,ev,lifeMonth,lifeBefore,kD){
+  const N=760,pd=lifeMonth*12/365,pb=(lifeBefore===undefined?lifeMonth:lifeBefore)*12/365,kd=kD===undefined?0:kD;
+  const bal=new Array(N+1);let m=c.cash+c.card+c.potsTotal,i=0;
+  for(let k=0;k<=N;k++){const d=addDaysISO(TODAY_ISO,k);while(i<ev.length&&ev[i].date<=d)m+=ev[i++].amount;bal[k]=m-(k<=kd?pb*k:pb*kd+pd*(k-kd));}
+  const suf=new Array(N+1);suf[N]=bal[N];for(let k=N-1;k>=0;k--)suf[k]=Math.min(bal[k],suf[k+1]);
+  return suf;
+}
+/* сколько свободно на дату d: если до d тратить lifeBefore/мес, а после — lifeMonth */
+function goalAt(c,ev,d,lifeMonth,lifeBefore){const k=Math.max(0,Math.min(760,daysUntil(d)));return goalCurve(c,ev,lifeMonth,lifeBefore,k)[k];}
+function goalReach(c,ev,g,lifeMonth){const suf=goalCurve(c,ev,lifeMonth);for(let k=0;k<=730;k++)if(suf[k]>=g)return addDaysISO(TODAY_ISO,k);return null;}
 function renderGoal(){
   const g=state.goal||0;
-  setSum('goalCard',g>0?'цель '+fmt(g):'не задана');
+  let D=state.goalDate&&/^\d{4}-\d{2}-\d{2}$/.test(state.goalDate)&&state.goalDate>TODAY_ISO?state.goalDate:'';
+  setSum('goalCard',g>0?'цель '+fmt(g)+(D?' к '+fmtDateShort(D):''):'не задана');
   const el=$('#goalResult');
+  if(document.activeElement!==$('#goalDate'))$('#goalDate').value=state.goalDate||'';
   if(!g||g<=0){el.innerHTML='';$('#goalAmount').value='';return;}
   if(document.activeElement!==$('#goalAmount'))$('#goalAmount').value=g;
-  const {free,life}=goalMonthlyFree();
-  if(free<=0){
-    el.innerHTML=`<div class="banner danger" style="margin-top:8px;">При текущих тратах на жизнь (${fmt(life)}/мес) откладывать нечего — сначала освободи ${fmt(-free+1000)}: урежь жизнь или пересмотри платежи.</div><button class="btn small" id="btnGoalClear" style="margin-top:8px;">Убрать цель</button>`;
-    return;
+  const c=compute(),ev=goalEvents(c),{plan,pace,life}=goalLife();
+  const lifeTxt=`${fmt(life)}/мес${plan?' (твой план)':pace?' (как тратишь сейчас)':''}`;
+  const when=L=>{const r=goalReach(c,ev,g,L);return r?fmtDateRu(r):null;};
+  let h='';
+  if(D){
+    const have=Math.round(goalAt(c,ev,D,life)),noLife=goalAt(c,ev,D,life,0);
+    if(have>=g){
+      const k=ev.filter(e=>e.kind==='inc'&&e.date>TODAY_ISO&&e.date<=D).length;
+      const need=Math.max(0,g-c.potsTotal),per=k?Math.ceil(need/k/100)*100:need;
+      h=`<div class="banner ok" style="margin-top:8px;"><b>✓ Успеваешь.</b> К ${fmtDateRu(D)} сможешь отложить ≈ ${fmt(have)} — так, чтобы потом хватило на жизнь (${lifeTxt}) и все платежи.`
+        +(need>0?`<br>Чтобы деньги не разошлись — ${k?`с каждой зарплаты до этой даты (их ${k}) откладывай в копилку по <b>${fmt(per)}</b>`:`отложи <b>${fmt(need)}</b> в копилку сейчас`}.`:'')+`</div>`;
+    }else{
+      let maxDay=0;if(noLife>=g){let lo=0,hi=life;for(let it=0;it<25;it++){const mid=(lo+hi)/2;if(goalAt(c,ev,D,life,mid)>=g)lo=mid;else hi=mid;}maxDay=lo*12/365;}
+      const r=when(life);
+      h=`<div class="banner danger" style="margin-top:8px;"><b>✗ К ${fmtDateRu(D)} не успеваешь.</b> При жизни ${lifeTxt} к этой дате свободно будет ≈ ${fmt(Math.max(0,have))} (не считая денег на будущие платежи) — не хватит ${fmt(g-Math.max(0,have))}.`
+        +(maxDay>=1?`<br>Успеть можно, только если до ${fmtDateShort(D)} тратить на жизнь не больше <b>${fmt(maxDay)} в день</b> (${plan?"по плану":"сейчас"} ≈ ${fmt(life*12/365)}).`
+          :`<br>Даже совсем без трат на жизнь к этой дате свободно было бы только ${fmt(Math.max(0,noLife))} — к этому сроку цель недостижима.`)
+        +`<br>${r?`Реально: <b>≈ ${r}</b>.`:'При таких тратах в ближайшие 2 года не накопится.'}</div>`;
+    }
+  }else{
+    const r=when(life);
+    h=r?`<div class="banner ok" style="margin-top:8px;">${fmt(g)} накопишь <b>≈ ${r}</b>, если тратить на жизнь ${lifeTxt} и платить всё по плану. Хочешь к определённому дню — выбери дату.</div>`
+      :`<div class="banner danger" style="margin-top:8px;">При жизни ${lifeTxt} после всех платежей деньги не копятся — ${fmt(g)} не набрать. Нужно тратить меньше или зарабатывать больше.</div>`;
   }
-  const months=Math.ceil(g/free);
-  const date=new Date(NOW.getFullYear(),NOW.getMonth()+months,1);
-  const ymOfD=d=>d.getFullYear()+'-'+pad(d.getMonth()+1);
-  const dateStr=monthDat(ymOfD(date));
-  let h=`<div class="banner ok" style="margin-top:8px;">${fmt(g)} накопишь к <b>${dateStr}</b> (≈ ${months} мес.), если каждый месяц откладывать ${fmt(free)} — столько остаётся после платежей, жизни (${fmt(life)}/мес)${state.plan.savings>0?' и подушки ('+fmt(state.plan.savings)+'/мес)':''}.`;
-  if(state.plan.follow===false)h+=` План выключен — считаю по твоим фактическим тратам.`;
-  h+=`</div>`;
-  // вариант «ужаться на 15%» — не жёстко, по best practice
-  const life2=Math.max(3000,Math.round(life*0.85/500)*500);
-  const m2x=life2<life?Math.ceil(g/(free+(life-life2))):months;
-  if(life2<life&&m2x<months){
-    const free2=free+(life-life2);
-    const m2=Math.ceil(g/free2);
-    const d2=new Date(NOW.getFullYear(),NOW.getMonth()+m2,1);
-    h+=`<div class="row" style="margin-top:8px;gap:10px;align-items:center;">
-      <span>Если ужать жизнь до ${fmt(life2)} (−15%) — цель к <b>${monthDat(ymOfD(d2))}</b>, на ${months-m2} мес. быстрее.</span>
-      <button class="btn small primary" id="btnGoalPlan">Построить такой план</button>
-    </div>`;
+  if(pace&&plan&&pace>plan*1.1){
+    const r2=when(pace),have2=D?Math.round(goalAt(c,ev,D,pace)):0;
+    h+=`<div class="banner warn" style="margin-top:8px;">Но сейчас ты тратишь на жизнь ≈ ${fmt(pace)}/мес — больше плана. В таком темпе ${D?`к ${fmtDateShort(D)} свободно ≈ ${fmt(Math.max(0,have2))}, `:''}${r2?`${fmt(g)} — ≈ ${r2}`:`${fmt(g)} не накопится`}.</div>`;
   }
+  const ccAfter=D?c.ccSched.filter(x=>x.date>D).reduce((s,x)=>s+x.amount,0):0;
+  if(ccAfter>=1)h+=`<div class="muted" style="margin-top:6px;font-size:13px;">После ${fmtDateShort(D)} на кредитке ещё останется ${fmt(ccAfter)} долга — его гасишь дальше с зарплат, как в плане.</div>`;
+  h+=`<div class="muted" style="margin-top:6px;font-size:13px;">Считаю по дням: все зарплаты (с подстраховкой), кредиты, кредитка, разовые траты — каждая в свою дату.</div>`;
   el.innerHTML=h+'<button class="btn small" id="btnGoalClear" style="margin-top:8px;">Убрать цель</button>';
 }
 $('#btnGoal').addEventListener('click',()=>{
   const v=Math.round(num($('#goalAmount').value));
   if(v<=0){showToast('Введи сумму цели — например 50000','warn');return;}
-  state.goal=v;save();renderGoal();
+  const d=$('#goalDate').value;
+  if(d&&d<=TODAY_ISO){showToast('Дата цели должна быть позже сегодняшней.','warn');return;}
+  state.goal=v;state.goalDate=d||'';save();renderGoal();
 });
-document.addEventListener('click',e=>{if(e.target.id!=='btnGoalClear')return;state.goal=0;$('#goalAmount').value='';save();renderGoal();showToast('Цель убрана.');});
-document.getElementById('goalCard').addEventListener('click',e=>{
-  if(e.target.id!=='btnGoalPlan')return;
-  const {life}=goalMonthlyFree();
-  state.plan.spending=Math.max(3000,Math.round(life*0.85/500)*500);
-  state.plan.follow=true;save();syncSliders();renderComputed(false);renderGoal();
-  showToast(`План построен: жизнь ${fmt(state.plan.spending)}/мес — цель ${fmt(state.goal)} станет ближе. Проверь вкладку «План месяца».`);
-});
+$('#goalDate').addEventListener('change',e=>{const d=e.target.value;if(d&&d<=TODAY_ISO)return;state.goalDate=d||'';if(state.goal>0){save();renderGoal();}});
+document.addEventListener('click',e=>{if(e.target.id!=='btnGoalClear')return;state.goal=0;state.goalDate='';$('#goalAmount').value='';$('#goalDate').value='';save();renderGoal();showToast('Цель убрана.');});
 $('#inCard').addEventListener('input',e=>{if(e.target.value.trim()==='')return;const c=compute();state.start.card=num(e.target.value)-c.incCard+c.expCard+c.repCard+c.dpCard+c.potCard-c.mvCash;save();renderComputed(false);});
 /* ручная правка баланса: запоминаем, что и на сколько поменял (видно в «Сверке с банком»), и показываем, как это повлияло */
 const BAL_EDIT={};
@@ -2743,18 +2805,25 @@ function planReality(){
   if(!(fact>planFor*1.15&&fact-planFor>=2000))return null;
   const byCat={};tx.forEach(t=>byCat[t.category]=(byCat[t.category]||0)+t.amount);
   const top=Object.entries(byCat).sort((a,b)=>b[1]-a[1]).slice(0,2);
-  const big=tx.filter(t=>t.amount>=Math.max(2500,plan*0.1)).sort((a,b)=>b.amount-a.amount).slice(0,3);
-  const proj=full?fact:fact/Math.max(1,days)*dim;
-  const sugg=Math.ceil(proj/1000)*1000;
+  const big=tx.filter(t=>t.amount>=1500&&t.category!=='Продукты').sort((a,b)=>b.amount-a.amount).slice(0,8);
+  const scale=full?1:dim/Math.max(1,days);
+  const proj=fact*scale;
+  const sugg=Math.ceil(proj/500)*500;
   const mon=monthLoc(ym);
   return {ym,fact,planFor,plan,top,big,sugg,full,mon,
-    html:`<div class="banner warn" style="margin-bottom:12px;"><b>${full?`В ${mon} на жизнь ушло ${fmt(fact)}`:`В ${mon} на жизнь уже ушло ${fmt(fact)}`}</b> — а по плану ${full?'на месяц':`к этому дню`} было ${fmt(planFor)}.`
+    html:`<div class="banner warn pr-box" style="margin-bottom:12px;" data-prfact="${fact}" data-prscale="${scale}"><b>${full?`В ${mon} на жизнь ушло ${fmt(fact)}`:`В ${mon} на жизнь уже ушло ${fmt(fact)}`}</b> — а по плану ${full?'на месяц':`к этому дню`} было ${fmt(planFor)}.`
       +` Больше всего: ${top.map(([k,v])=>esc(k)+' — '+fmt(v)).join(', ')}.`
-      +(big.length?` Крупные траты: ${big.map(t=>esc(t.note||t.category)+' '+fmt(t.amount)).join(', ')}.`:'')
       +`<div style="margin-top:8px;"><b>Что это значит:</b> план ${fmt(plan)} в месяц меньше твоих реальных трат${full?'':` (в таком темпе за месяц выйдет ≈ ${fmt(proj)})`}. Поэтому «можно потратить» часто будет маленьким или нулём.</div>`
-      +`<div style="margin-top:6px;"><b>Что можно сделать:</b><ol class="al-list"><li>Поднять план до реального — кнопка ниже.</li><li>Крупные редкие траты (ремонт машины, техника, подарки) вносить как «разовые» в «План → Доходы и расходы» — они не съедают лимит на жизнь.</li><li>Или оставить план и стараться в него укладываться.</li></ol></div>`
-      +`<div class="row" style="margin-top:4px;"><button class="btn small primary" data-setplan="${sugg}">Поднять план до ${fmt(sugg)}</button></div></div>`};
+      +(big.length?`<div style="margin-top:8px;"><b>Что из этого бывает не каждый месяц?</b> Отметь — посчитаю план без этого. Не обманывай себя: бензин и стрижка — каждый месяц.<div class="pr-list">${big.map(t=>`<label><input type="checkbox" data-prrare="${t.amount}"><span>${esc(t.note||t.category)}</span><b>${fmt(t.amount)}</b><span class="muted">${esc(t.category)} · ${fmtDateShort(t.date)}</span></label>`).join('')}</div>`
+        +`<div class="muted" style="font-size:12px;">Такие траты дальше вноси заранее как «разовые» в «План → Доходы и расходы» — они не съедают лимит на день.</div></div>`:'')
+      +`<div class="row" style="margin-top:8px;align-items:center;gap:10px;"><button class="btn small primary" data-setplan="${sugg}">Поставить план ${fmt(sugg)}</button><span class="muted pr-note" style="font-size:12px;">${full?'как вышло за месяц':'если тратить в том же темпе'}</span></div></div>`};
 }
+document.addEventListener('change',e=>{const cb=e.target.closest('[data-prrare]');if(!cb)return;
+  const box=cb.closest('.pr-box');if(!box)return;
+  let rare=0;box.querySelectorAll('[data-prrare]:checked').forEach(x=>rare+=+x.dataset.prrare);
+  const v=Math.ceil(Math.max(0,+box.dataset.prfact-rare)*(+box.dataset.prscale)/500)*500;
+  const btn=box.querySelector('[data-setplan]');btn.dataset.setplan=v;btn.textContent='Поставить план '+fmt(v);
+  box.querySelector('.pr-note').textContent=rare>0?`без отмеченного (${fmtN(rare)} ₽)`:'если тратить в том же темпе';});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-setplan]');if(!b)return;
   const v=+b.dataset.setplan,old=num(state.plan.spending);
   if(!confirm(`Поменять план на жизнь с ${fmtN(old)} на ${fmtN(v)} ₽ в месяц?`))return;
@@ -3243,7 +3312,7 @@ $('#txAdd').addEventListener('click',()=>{
   }
   save();
   // сначала обновляем экран — что бы ни случилось дальше, цифры уже актуальны
-  $('#txAmount').value='';$('#txNote').value='';
+  $('#txAmount').value='';$('#txNote').value='';{const tc=$('#txCheck');if(tc){tc.innerHTML='';tc.className='tx-check';}}
   if(t.date>TODAY_ISO)$('#txDate').value=TODAY_ISO; // чтобы следующая запись случайно не ушла «в будущее»
   try{rebuildCats();rebuildMethods();rebuildDebtSelect();rebuildOneSelect();if(type==='debtpay'||oneRef)renderSetup();}catch(err){console.error(err);}
   renderComputed(true);
@@ -3291,6 +3360,48 @@ $('#txAdd').addEventListener('click',()=>{
   }catch(err){console.error(err);}
 });
 $('#txAdd').addEventListener('click',()=>{if($('#txAmount').value===''&&OPEN_SHEET&&OPEN_SHEET.id==='sheet-add'&&!document.body.classList.contains('touring'))closeSheet();});
+/* «Потяну?» — пока вводишь сумму траты, сразу видно, хватит ли денег на все платежи до конца следующего месяца */
+function affordCheck(){
+  const box=$('#txCheck');if(!box)return;
+  const X=num($('#txAmount').value),type=$('#txType').value,method=$('#txMethod').value,date=$('#txDate').value||TODAY_ISO;
+  const one=$('#txOne')&&$('#txOne').value;
+  if(type!=='exp'||!(X>=300)||date>TODAY_ISO||date.slice(0,7)!==TODAY_YM||one){box.innerHTML='';box.className='tx-check';return;}
+  if(X<=Math.max(0,lastRemain)){box.className='tx-check';box.innerHTML=`✓ В пределах дня — на сегодня останется ${fmt(lastRemain-X)}.`;return;}
+  if(method==='credit'){const c0=compute();if(state.cc.limit>0&&X>c0.availCC+0.5){box.className='tx-check bad';box.innerHTML=`<b>✗ На кредитке доступно только ${fmt(c0.availCC)}</b> из ${fmt(state.cc.limit)}.`;return;}}
+  if(method!=='credit'){const c0=compute(),have=method==='cash'?c0.cash:c0.card;
+    if(X>c0.cash+c0.card+0.5){box.className='tx-check bad';box.innerHTML=`<b>✗ Столько сейчас нет.</b> Наличные + карта = ${fmt(c0.cash+c0.card)}.`;return;}
+    if(X>have+0.5){box.className='tx-check warn';box.innerHTML=`${method==='cash'?'Наличных':'На карте'} по приложению только ${fmt(have)}. Платишь из двух мест — внеси двумя записями.`;return;}}
+  const end=NEXT_YM+'-'+pad(daysInMonth(NEXT_YM)),N=Math.max(1,daysUntil(end));
+  const bals=withTx=>{
+    let t=null;if(withTx){t={id:-1,date,type:'exp',amount:X,category:$('#txCat').value||'Другое',method,note:''};state.tx.push(t);}
+    let c,ev;try{c=compute();ev=cashEvents(c);}finally{if(t)state.tx.splice(state.tx.indexOf(t),1);}
+    const B=[];let m=c.cash+c.card,i=0;for(let k=0;k<=N;k++){const d=addDaysISO(TODAY_ISO,k);while(i<ev.length&&ev[i].date<=d)m+=ev[i++].amount;B.push(m);}
+    return B;};
+  const B0=bals(false),B1=bals(true);
+  const minWith=(B,perDay)=>{let mn=Infinity,at=0;B.forEach((b,k)=>{const v=b-perDay*k;if(v<mn){mn=v;at=k;}});return {mn,at};};
+  const maxDay=B=>{let lo=0,hi=20000;if(minWith(B,0).mn<0)return 0;for(let it=0;it<30;it++){const mid=(lo+hi)/2;if(minWith(B,mid).mn>=0)lo=mid;else hi=mid;}return lo;};
+  const {life}=goalLife(),lifeDay=life*12/365;
+  const y0=maxDay(B0),y1=maxDay(B1),gen=MONTHS_GEN[+NEXT_YM.slice(5)-1];
+  const credit=method==='credit'?' Это в долг — с кредитки, вернёшь по плану с зарплат, без процентов.':'';
+  const z0=minWith(B1,0);
+  if(z0.mn<0){
+    box.className='tx-check bad';
+    box.innerHTML=`<b>✗ Не потянешь.</b> ${fmtDateShort(addDaysISO(TODAY_ISO,z0.at))} не хватит ${fmt(-z0.mn)} на платежи — даже если больше ничего не тратить.`;
+  }else if(minWith(B1,lifeDay).mn>=0){
+    box.className='tx-check';
+    box.innerHTML=`<b>✓ Потянешь.</b> Все платежи — в срок, жизнь по плану (${fmt(life)}/мес) остаётся. На жизнь до конца ${gen} можно будет ≈ ${fmt(y1)} в день вместо ${fmt(y0)}; накопится на ${fmt(X)} меньше.${credit}`;
+  }else{
+    box.className='tx-check warn';
+    box.innerHTML=`<b>⚠ Впритык.</b> Платежи покроешь, но до конца ${gen} на жизнь останется ≈ <b>${fmt(y1)} в день</b> (было ${fmt(y0)}, по плану нужно ≈ ${fmt(lifeDay)}). Можно, если дальше ужаться.${credit}`;
+  }
+}
+{let tm=0;const later=()=>{clearTimeout(tm);tm=setTimeout(()=>{try{affordCheck();}catch(e){console.error(e);}},180);};
+ ['txAmount'].forEach(id=>document.getElementById(id).addEventListener('input',later));
+ ['txType','txMethod','txDate','txOne','txCat'].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('change',later);});
+ document.getElementById('qType').addEventListener('click',later);
+ // «Ввод» на клавиатуре в сумме или примечании — сразу записать
+ ['txAmount','txNote'].forEach(id=>document.getElementById(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('txAdd').click();}}));
+}
 function syncQType(){const k=$('#txType').value+':'+$('#txMethod').value;
   document.querySelectorAll('#qType [data-q]').forEach(b=>{const [t,m]=b.dataset.q.split(':');
     b.classList.toggle('on',t===$('#txType').value&&(t==='exp'||t==='move'?m===$('#txMethod').value||(t==='exp'&&m==='card'&&$('#txMethod').value==='cash'):true));});}
@@ -3987,7 +4098,7 @@ function ccSetupHint(){
   $('#ccDueLbl').textContent=`Покупки ${mon} вернуть без % до (дата из банка)`;
   $('#ccDueMonth').value=ccBankDl(TODAY_YM);
   const ex=[-1,0,1].map(k=>{const ym=addMonths(TODAY_YM,k),d=ccBankDl(ym);return `${MONTHS_FULL[+ym.slice(5)-1]} → банк до ${fmtDateShort(d)}, гашу до ${fmtDateShort(addDaysISO(d,-m))}`;});
-  $('#ccHint').innerHTML=`У покупок каждого месяца свой срок без процентов. Банк даёт ${g} дн., гашу за ${Math.max(1,g-m)} — запас ${m} дн., если зарплата задержится.<br>${ex.join('<br>')}<br>Если в банке другая дата для покупок ${mon} — впиши её, остальные месяцы посчитаю так же. Долг правится на главной: «Деньги сейчас».`;
+  $('#ccHint').innerHTML=`У покупок каждого месяца свой срок без процентов${g>=115&&g<=125&&!Object.keys(state.cc.dueBy||{}).length?` — до конца 3-го месяца после покупки (так считают банки со «120 днями»)`:''}. Гашу за ${Math.max(1,g-m)} дн. из ${g} — запас ${m} дн., если зарплата задержится.<br>${ex.join('<br>')}<br>Если в банке другая дата для покупок ${mon} — впиши её, остальные месяцы посчитаю так же. Долг правится на главной: «Деньги сейчас».`+(()=>{const sy=((state.start&&state.start.date)||state.created||TODAY_ISO).slice(0,7),r=ccBankDl(sy);return state.cc.deadline&&num(state.start.creditDebt)>0&&state.cc.deadline!==r?`<br><b>Долг на начало учёта:</b> стоит ${fmtDateShort(state.cc.deadline)}, а по правилу банка — ${fmtDateShort(r)}. Сверь с банком: если там ${fmtDateShort(r)} — поменяй дату, и взносы станут меньше.`:'';})();
 }
 $('#ccRate').addEventListener('input',e=>{state.cc.rate=Math.max(0,num(e.target.value));setupChanged();});
 
@@ -4057,7 +4168,7 @@ const TOUR=[
   {tab:'setup',target:'#setIncCard',title:'1. Зарплата',text:'Нажми «+ Добавить источник дохода» и впиши число месяца и сумму. Если платят дважды (аванс и зарплата) — «+ ещё выплата».',done:()=>state.incomes.some(i=>i.pays.some(p=>num(p.amount)>0)),need:'Впиши хотя бы одну выплату с суммой'},
   {tab:'setup',target:'#setCredCard',title:'2. Платежи',text:'Есть кредит, ипотека, кредитка или долг — добавь (ниже на этой странице). Не знаешь, сколько платежей осталось, — оставь пустым. Нет ничего — жми «Дальше».'},
   {tab:'dash',sheet:'money',target:'.cards4',title:'3. Сколько денег сейчас',text:'Впиши, сколько сейчас наличных и на карте. Это окно потом открывается нажатием на «Деньги сейчас».',done:()=>{const c=compute();return c.cash+c.card>0;},need:'Впиши наличные или сумму на карте'},
-  {tab:'plan',target:'#slSpend',title:'4. План трат',text:'Сколько в месяц уходит на жизнь: еда, проезд, мелочи. Можно примерно. Нажми на сумму справа — впишешь точно.',done:()=>state.plan.spending>0,need:'Задай «Траты на жизнь»'},
+  {tab:'plan',target:'#slSpend',title:'4. План трат',text:'Сколько в месяц уходит на все обычные траты: еда, машина, связь, мелочи (не только еда). Можно примерно. Нажми на сумму справа — впишешь точно.',done:()=>state.plan.spending>0,need:'Задай «Траты на жизнь»'},
   {tab:'dash',sheet:'add',target:'#txForm',title:'5. Каждый день',text:'Потратил — нажми «+» внизу: сумма, категория, наличные или карта. В день зарплаты спрошу, пришла ли она. Не было трат — ничего не вноси.'},
   {tab:'dash',target:'#heroCard',title:'Готово',text:'Большая цифра — сколько можно потратить сегодня. Нажми на неё — покажу, как посчитано. Напомнить каждый вечер в 21:00 внести траты?',remind:true,next:'Начать пользоваться'},
 ];
