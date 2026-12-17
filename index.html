@@ -332,6 +332,12 @@
   .pay-ask.open .pa-form{display:grid;}
   .pay-ask.open .pa-btns{display:none;}
   .pay-ask .pa-form .field{margin:0;}
+  .cr-form{display:none;margin-top:10px;gap:8px;grid-template-columns:1fr 1fr;}
+  .cr-form.open{display:grid;}
+  .cr-form .field{margin:0;} .cr-form input,.cr-form select{width:100%;}
+  .cr-form .cr-wide,.cr-form .cr-hint,.cr-form .row{grid-column:1/-1;}
+  .cr-form .cr-hint{font-size:12px;color:var(--muted);line-height:1.4;}
+  .card.stat:has(.cr-form.open) [data-paycredit]{display:none;}
   .pay-ask .pa-form input,.pay-ask .pa-form select{width:100%;}
   .pay-ask .pa-links{display:flex;flex-wrap:wrap;gap:4px 16px;}
   .pay-ask .pa-warn{margin-top:8px;font-size:13px;line-height:1.45;color:var(--ink);background:var(--gold-soft);border-radius:10px;padding:8px 10px;}
@@ -1615,7 +1621,7 @@ function compute(){
     const daysToDue=dueISO?daysUntil(dueISO):null;
     const remainPayMonths=Math.max(0,monthsIncl(TODAY_YM,cr.last)-(paidThisMonth?1:0));
     const paysLeft=remainPayMonths;
-    return {...cr,monthly,paysLeft,paidThisMonth,paidDate,dueISO,daysToDue,
+    return {...cr,monthly,paysLeft,paidThisMonth,paidDate,payTx:payTx||null,markPaid,dueISO,daysToDue,
       active:monthly>0&&monthNum(cr.last)>=monthNum(TODAY_YM),remain:monthNum(cr.last)>=monthNum('2099-01')?0:monthly*remainPayMonths};
   });
   const creditRemain=credits.reduce((s,c)=>s+(c.active?c.remain:0),0);
@@ -2272,9 +2278,9 @@ function renderDash(c){
   for(const cr of c.credits){
     if(!cr.active||cr.paidThisMonth)continue;
     if(cr.daysToDue!==null&&cr.daysToDue<0){
-      alerts.push(['danger',`Платёж по кредиту «${esc(cr.name)}» ${fmt(cr.monthly)} был до ${fmtDateShort(cr.dueISO)}, а отметки нет.<div class="row" style="margin-top:8px;"><button class="btn small primary" data-paycredit="${cr.id}">Внёс сейчас (с карты)</button><button class="btn small" data-paidbefore="${cr.id}">Уже был оплачен</button></div>`]);
+      alerts.push(['danger',`Платёж по кредиту «${esc(cr.name)}» ${fmt(cr.monthly)} был до ${fmtDateShort(cr.dueISO)}, а отметки нет.<div class="row" style="margin-top:8px;"><button class="btn small primary" data-crgo="${cr.id}">Отметить платёж</button></div>`]);
     }else if(cr.daysToDue!==null&&cr.daysToDue<=4){
-      alerts.push(['warn',`Платёж по кредиту «${esc(cr.name)}»: ${fmt(cr.monthly)} до ${fmtDateShort(cr.dueISO)} — осталось ${cr.daysToDue<=0?'меньше дня':cr.daysToDue+' дн.'}. Внеси и нажми «Внёс» ниже.`]);
+      alerts.push(['warn',`Платёж по кредиту «${esc(cr.name)}»: ${fmt(cr.monthly)} до ${fmtDateShort(cr.dueISO)} — осталось ${cr.daysToDue<=0?'меньше дня':cr.daysToDue+' дн.'}. Внёс — отметь, сколько и когда.<div class="row" style="margin-top:8px;"><button class="btn small" data-crgo="${cr.id}">Отметить платёж</button></div>`]);
     }
   }
   if(c.debt>0&&!c.hasCcDl){
@@ -2595,12 +2601,19 @@ function renderDash(c){
     dl.push(`<div class="card stat ${paid?'g':(soon||overdue?'r':'y')}">
       <div class="lbl">${esc(cr.name)} · платёж ${fmtN(cr.monthly)} ₽/мес</div>
       ${paid
-        ?`<div class="paid-mark" style="font-size:17px;">${cr.paidDate||cr.lastPaid?'внесён '+fmtDateShort(cr.paidDate||cr.lastPaid):'в этом месяце уже оплачен'}</div><div class="hint">следующий — до ${fmtDateShort(payDateFor(NEXT_YM,cr.dueDay))}</div>`
+        ?`<div class="paid-mark" style="font-size:17px;">${crPaidText(cr)}</div><div class="hint">следующий — до ${fmtDateShort(payDateFor(NEXT_YM,cr.dueDay))}</div>`
         :`<div class="big ${overdue?'num-red':''}">до ${fmtDateShort(cr.dueISO)}</div>
           <div class="hint">${overdue?'<b style="color:var(--red)">просрочен — внеси сегодня</b>':(soon?'<b style="color:var(--red)">скоро платёж</b>':'осталось '+cr.daysToDue+' дн.')}</div>`}
       <div class="hint">${isOngoing(cr)?'каждый месяц · срок не указан':`осталось платежей: ${cr.paysLeft} (последний — ${monthShort(cr.last)})`}</div>
       ${paid?`<button class="btn small undo" style="margin-top:8px;" data-unpaycredit="${cr.id}">↩ Не вносил — отменить отметку</button>`
-        :`<button class="btn small ok-btn" style="margin-top:8px;" data-paycredit="${cr.id}">Внёс (с карты)</button>`}
+        :`<button class="btn small ok-btn" style="margin-top:8px;" data-paycredit="${cr.id}">Внёс</button>
+          <div class="cr-form" data-crform="${cr.id}">
+            <label class="field"><span>Сколько, ₽</span><input type="number" inputmode="decimal" class="cr-amt" value="${Math.round(cr.monthly)}"></label>
+            <label class="field"><span>Когда</span><input type="date" class="cr-date" value="${TODAY_ISO}" min="${TODAY_YM}-01" max="${TODAY_ISO}"></label>
+            <label class="field cr-wide"><span>Откуда</span><select class="cr-m"><option value="card">с карты</option><option value="cash">наличными</option><option value="already">уже учтено в балансе — не списывать</option></select></label>
+            <div class="cr-hint">«Уже учтено» — если платил до того, как вписал баланс карты в приложение (или уже поправил баланс вручную): тогда второй раз не списываю.</div>
+            <div class="row"><button type="button" class="btn small primary" data-crsave="${cr.id}">Записать</button><button type="button" class="btn small" data-crcancel="${cr.id}">Отмена</button></div>
+          </div>`}
     </div>`);
   }
   if(c.hasCC&&c.debt>0){
@@ -2655,14 +2668,19 @@ function renderDash(c){
   flashOnChange('save',fs.textContent,fs.closest('.metric'));
   flashOnChange('net',nw.textContent,$('#netWorthCard'));
 }
-document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-paidbefore]');if(!b)return;
-  const cr=state.credits.find(x=>x.id===+b.dataset.paidbefore);if(!cr)return;
-  cr.paidYM=TODAY_YM;delete cr.unpaidYM;save();renderComputed(true);
-  showToast(`Отметил: платёж по «${esc(cr.name)}» в этом месяце уже был. Деньги с карты не списываю — они ушли до того, как ты внёс баланс.`);
-});
-document.addEventListener('click',e=>{const b=e.target.closest('#dashAlerts [data-paycredit]');if(!b)return;
-  const btn=document.querySelector('#deadlines [data-paycredit="'+b.dataset.paycredit+'"]');if(btn)btn.click();});
+/* платёж по кредиту: как он виден на карточке */
+function crPaidText(cr){
+  const MT={card:'с карты',cash:'наличными'};
+  if(cr.payTx)return `внесён ${fmtDateShort(cr.payTx.date)} · ${fmt(cr.payTx.amount)} ${MT[cr.payTx.method]||''}`;
+  if(cr.markPaid&&cr.paidInfo&&cr.paidInfo.ym===TODAY_YM)return `внесён ${fmtDateShort(cr.paidInfo.date)} · ${fmt(cr.paidInfo.amount)} — уже был в балансе`;
+  if(cr.markPaid)return 'отмечен как оплаченный (без суммы)';
+  return cr.paidDate||cr.lastPaid?'внесён '+fmtDateShort(cr.paidDate||cr.lastPaid):'в этом месяце уже оплачен';
+}
+/* из уведомления — открыть карточку кредита с формой */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-crgo]');if(!b)return;
+  const card=$('#dueCard');if(card&&card.classList.contains('foldable'))setFold(card,false);
+  const f=document.querySelector(`#deadlines [data-crform="${b.dataset.crgo}"]`);
+  if(f){f.classList.add('open');setTimeout(()=>{f.scrollIntoView({behavior:'smooth',block:'center'});const a=f.querySelector('.cr-amt');if(a)a.focus();},60);}});
 document.getElementById('deadlines').addEventListener('click',e=>{
   const u=e.target.closest('[data-unpaycredit]');
   if(u){ // отмена ошибочной отметки «Внёс»
@@ -2671,7 +2689,7 @@ document.getElementById('deadlines').addEventListener('click',e=>{
     const mine=state.tx.filter(t=>t.creditId===cr.id&&t.date.slice(0,7)===TODAY_YM);
     const sum=mine.reduce((a,t)=>a+t.amount,0);
     if(mine.length&&!confirm(`Снять отметку «внесён» и удалить запись о платеже ${fmt(sum)}? Деньги вернутся на карту.`))return;
-    if(cr.paidYM===TODAY_YM)delete cr.paidYM;
+    if(cr.paidYM===TODAY_YM){delete cr.paidYM;delete cr.paidInfo;}
     cr.unpaidYM=TODAY_YM;
     state.tx=state.tx.filter(t=>!mine.includes(t));
     const prev=state.tx.filter(t=>t.creditId===cr.id).map(t=>t.date).sort().pop();
@@ -2680,15 +2698,30 @@ document.getElementById('deadlines').addEventListener('click',e=>{
     showToast(`↩ Отметка по кредиту «${esc(cr.name)}» снята — платёж снова ждёт.${balanceDiff(before,compute())}`);
     return;
   }
-  const b=e.target.closest('[data-paycredit]');if(!b)return;
-  const cr=state.credits.find(x=>x.id===+b.dataset.paycredit);if(!cr)return;
-  if(compute().credits.find(x=>x.id===cr.id).paidThisMonth)return; // уже внесён — не дублируем запись
+  const b=e.target.closest('[data-paycredit]');
+  if(b){const f=document.querySelector(`#deadlines [data-crform="${b.dataset.paycredit}"]`);if(f){f.classList.add('open');const a=f.querySelector('.cr-amt');if(a)a.focus();}return;}
+  const cc=e.target.closest('[data-crcancel]');
+  if(cc){const f=cc.closest('.cr-form');if(f)f.classList.remove('open');return;}
+  const sv=e.target.closest('[data-crsave]');if(!sv)return;
+  const cr=state.credits.find(x=>x.id===+sv.dataset.crsave);if(!cr)return;
+  if(compute().credits.find(x=>x.id===cr.id).paidThisMonth)return; // уже внесён — не дублируем
+  const f=sv.closest('.cr-form');
+  const amount=Math.round(num(String(f.querySelector('.cr-amt').value).replace(/\s/g,'')));
+  const date=f.querySelector('.cr-date').value||TODAY_ISO,m=f.querySelector('.cr-m').value;
+  if(!(amount>0)){showToast('Впиши сумму больше нуля.','warn');return;}
+  if(date>TODAY_ISO||date.slice(0,7)!==TODAY_YM){showToast('Дата — в этом месяце и не позже сегодня.','warn');return;}
   const before=compute();
-  state.tx.push({id:uid(),creditId:cr.id,date:TODAY_ISO,type:'exp',category:'Кредит: '+cr.name,
-    amount:num(cr.payment),method:'card',note:'платёж по кредиту'});
-  cr.lastPaid=TODAY_ISO;
+  if(m==='already'){
+    cr.paidYM=TODAY_YM;cr.paidInfo={ym:TODAY_YM,date,amount};delete cr.unpaidYM;
+  }else{
+    state.tx.push({id:uid(),creditId:cr.id,date,type:'exp',category:'Кредит: '+cr.name,amount,method:m==='cash'?'cash':'card',note:'платёж по кредиту'});
+    cr.lastPaid=date;delete cr.unpaidYM;
+  }
   save();renderComputed(true);
-  showToast(`Платёж по кредиту «${esc(cr.name)}» ${fmt(num(cr.payment))} записан (с карты).${balanceDiff(before,compute())}<br><span style="opacity:.8">Нажал случайно? На карточке кредита есть «↩ Не вносил».</span>`);
+  const less=num(cr.payment)-amount;
+  showToast(`Платёж по «${esc(cr.name)}»: ${fmt(amount)} ${m==='already'?'отмечен — с баланса не списываю, он уже был учтён':m==='cash'?'наличными записан в журнал':'с карты записан в журнал'}, ${fmtDateShort(date)}.`
+    +(less>=1?`<br><b>Это на ${fmt(less)} меньше платежа</b> — проверь в банке, не будет ли просрочки.`:'')
+    +(m==='already'?'':balanceDiff(before,compute()))+`<br><span style="opacity:.8">Ошибся? На карточке кредита — «↩ Не вносил».</span>`,less>=1?'warn':'ok');
 });
 $('#inCash').addEventListener('input',e=>{if(e.target.value.trim()==='')return;const c=compute();state.start.cash=num(e.target.value)-c.incCash+c.expCash+c.repCash+c.dpCash+c.potCash+c.mvCash;save();renderComputed(false);});
 /* тумблер «соблюдаю план» */
