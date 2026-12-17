@@ -1139,6 +1139,8 @@
         <dt>Отложить «на диван»</dt><dd>Пришли деньги с пометкой «на что-то» — в «Ближайших платежах» спрошу, отложить ли их. Отложенное становится разовой тратой и не считается свободным.</dd>
         <dt>На эту неделю</dt><dd>Сумма на неделю, разложенная по тому, как ты обычно тратишь (по прошлым месяцам): продукты, машина и остальное. Ориентир, а не запрет.</dd>
         <dt>Следующий месяц — на жизнь</dt><dd>Сколько в день останется в следующем месяце, если придут только плановые доходы. Красное — одной зарплаты не хватит на обычные траты: лучше оставить часть денег этого месяца.</dd>
+        <dt>«Не хватит … к дате»</dt><dd>Если даже без трат на жизнь в какой-то день денег не хватит на платёж — пишу это на главной красным: сколько, к какому дню и на что. <i>Не хватит 2 764 ₽ к 5 янв — Аренда.</i></dd>
+        <dt>Оставить до зарплаты</dt><dd>Платёж в начале месяца раньше зарплаты (аренда 5-го, зарплата 10-го) — деньги на него откладываю заранее, ещё в прошлом месяце.</dd>
         <dt>Записей нет N дней</dt><dd>Если давно не вносил траты, «можно тратить» завышено. Внеси траты или нажми «Не тратил».</dd>
         <dt>Свёрнутые блоки</dt><dd>При каждом заходе блоки свёрнуты, в заголовке — короткая сводка. Нажми на заголовок — раскроется до выхода из приложения.</dd>
         <dt>Подстраховка</dt><dd>Считать, что зарплата может прийти на 3 дня позже, — лимит чуть осторожнее.</dd>
@@ -1942,6 +1944,15 @@ function lastOpFor(kind){
 }
 /* ================= деньги по дням ================= */
 /* все известные поступления и платежи с датами: от сегодня до конца следующего месяца */
+/* платежи в начале месяца ПОСЛЕ следующего, которые наступают раньше первой зарплаты того месяца
+   (аренда 5-го при зарплате 10-го): их нужно оплатить из денег, что останутся к концу горизонта */
+function preSalaryNeed(c){
+  const M2=addMonths(NEXT_YM,1),pays=paysFor(M2).filter(p=>p.amount>0).map(p=>p.date).sort();
+  if(!pays.length)return {sum:0,list:[],ym:M2};
+  const first=addDaysISO(pays[0],num(state.plan.payDelay)||0);
+  const list=c.credits.filter(cr=>cr.monthly>0&&monthNum(M2)<=monthNum(cr.last)&&payDateFor(M2,cr.dueDay)<first);
+  return {sum:list.reduce((a,cr)=>a+cr.monthly,0),list,ym:M2};
+}
 function cashEvents(c){
   const ev=[];
   const eomThis=TODAY_YM+'-'+pad(daysInMonth(TODAY_YM)),end=NEXT_YM+'-'+pad(daysInMonth(NEXT_YM));
@@ -1969,6 +1980,7 @@ function cashEvents(c){
     add(eomThis,-manualFor(c,TODAY_YM),'Долги без срока (по плану, до конца месяца)','pay');
     add(end,-state.plan.debtsPay,'Долги без срока (по плану)','pay');
   }
+  {const ps=preSalaryNeed(c);if(ps.sum>0)add(end,-ps.sum,'Отложить до зарплаты в '+MONTHS_LOC[+ps.ym.slice(5)-1]+': '+ps.list.map(x=>x.name).join(', '),'pay');}
   for(const o of state.oneTime){
     if(o.done)continue;
     if(o.month!==TODAY_YM&&o.month!==NEXT_YM)continue;
@@ -2419,7 +2431,8 @@ function renderDash(c){
   const credDueNext=c.credits.filter(cr=>cr.active&&monthNum(NEXT_YM)<=monthNum(cr.last)).reduce((s,cr)=>s+cr.monthly,0);
   const debtsAutoNext=debtsAutoFor(c,NEXT_YM);
   const manualNext=c.debtsNoDl.length?state.plan.debtsPay:0;
-  const longReserve=reserve+ccNextDue+credDueNext+debtsAutoNext+manualNext+nearOneSum+state.plan.savings+(sinkNext-sinkThis);
+  const preSal=preSalaryNeed(c);
+  const longReserve=reserve+preSal.sum+ccNextDue+credDueNext+debtsAutoNext+manualNext+nearOneSum+state.plan.savings+(sinkNext-sinkThis);
   const longFree=c.cash+c.card+futureInc+c.incNext+c.plannedInc-c.plannedExp-longReserve;
   // план жизни: остаток этого месяца + следующий. Если начал вести учёт в середине месяца — план этого месяца только на оставшиеся дни
   const firstDayM=(state.created&&state.created.slice(0,7)===TODAY_YM)?+state.created.slice(8):1;
@@ -2477,7 +2490,7 @@ function renderDash(c){
     money:`Если из всех денег (что есть и что придёт) вычесть платежи и разовые траты, на жизнь до конца ${curMonthGen} остаётся ${fmt(longFree)} на ${daysLong} дн.`,
     gap:gapWhy};
   const NAMES={plan:'по твоему плану трат',money:'чтобы денег хватило до конца '+curMonthGen,gap:'чтобы ни в один день не уйти в минус'};
-  const how=`<div class="how"><div style="color:var(--ink);font-weight:600;margin-bottom:4px;">Считаю тремя способами</div>`
+  const how=`<div class="how"><div style="color:var(--ink);font-weight:600;margin-bottom:4px;">Как считаю</div>`
     +cands.map(x=>`<div class="${x===bind?'pick':''}">${x===bind?'→':'·'} ${NAMES[x.k]} — <b>${fmt(x.v)}</b>/день</div>`).join('')
     +`<div class="muted" style="margin-top:6px;">Беру самую осторожную цифру — тогда хватит на все платежи в свои даты. ${followEff?'':'Считаю от реальных денег: всё, что есть и придёт, минус платежи, взносы и отложенное.'}</div></div>`;
   let headDaily;
@@ -2490,7 +2503,15 @@ function renderDash(c){
   }else{
     headDaily=bind.v;$('#heroCard').classList.toggle('danger',bind.v<=0);
     const SHORT={plan:`по твоему плану, ${untilTxt}`,money:`чтобы хватило до конца ${curMonthGen}`,gap:cp.safeAt>=cp.days-1?`чтобы хватило до конца ${curMonthGen}`:gapOut>0?`меньше обычного: впереди платежи, ${bind.until}`:`чтобы хватило до ${gapNextIn?'зарплаты '+fmtDateShort(gapNextIn.date):fmtDateShort(gapDay)}`};
-    showToday(bind.v,whyTxt[bind.k]+how,bind.n,bind.until,SHORT[bind.k]);
+    let shortTxt=SHORT[bind.k],lowWhy='';
+    if(cp.low<-0.5){   // в какой-то день денег не хватит даже без трат на жизнь — говорим прямо
+      const lowDay=addDaysISO(TODAY_ISO,cp.lowAt),what=cp.ev.filter(e=>e.date===lowDay&&e.amount<0).map(e=>e.label.replace(/ \(.*\)$/,''));
+      shortTxt=`<span class="neg">не хватит ${fmt(-cp.low)} к ${fmtDateShort(lowDay)}</span>${what.length?' — '+esc(what.slice(0,2).join(', ')):''}`;
+      lowWhy=`<div class="why-note"><b>Даже если ничего не тратить, к ${fmtDateShort(lowDay)} не хватит ${fmt(-cp.low)}</b>${what.length?' на '+esc(what.join(', ')):''}. Что можно: перенести платёж, взять из отложенного, найти подработку или занять до зарплаты.</div>`;
+      $('#heroCard').classList.add('danger');
+    }
+    showToday(bind.v,lowWhy+whyTxt[bind.k]+how,bind.n,bind.until,shortTxt);
+    if(lowWhy){const e=dsSub.querySelector('.sub-short');if(e)e.innerHTML=shortTxt;}
   }
   /* ===== режим «Неделя»: тот же план месяца, только нарезан по неделям (пн–вс) ===== */
   {
@@ -2527,7 +2548,7 @@ function renderDash(c){
       const NM={plan:'по твоему плану трат',money:'чтобы денег хватило до конца '+curMonthGen,gap:'чтобы ни в один день не уйти в минус'};
       const full=`<b>Неделя ${fmtDateShort(wk.start)} – ${fmtDateShort(wk.end)}.</b> Уже потрачено на жизнь ${fmt(spentWeek)}, можно ещё <b>${fmt(rest)}</b>.<br><br>`
         +(followEff?`План на жизнь — ${fmt(planLife)} в месяц, это ≈ ${fmt(normDay)} в день. Считаю от зарплаты до зарплаты, как и «по дням»: ${daysBeforePay>0?`до ${fmtDateShort(pp.next)} по плану осталось ${fmt(Math.max(0,periodRest))} — на ${daysBeforePay} ${plural(daysBeforePay,'день','дня','дней')} этой недели ≈ ${fmt(planDayNow*daysBeforePay)}`:''}${wk.left>daysBeforePay?`${daysBeforePay>0?', а ':''}после зарплаты — по ${fmt(normDay)} в день (${wk.left-daysBeforePay} ${plural(wk.left-daysBeforePay,'день','дня','дней')})`:''}. Перерасход прошлого периода дальше не тянется.<br><br>`:'')
-        +`<div class="how"><div style="color:var(--ink);font-weight:600;margin-bottom:4px;">Считаю тремя способами — на ${wk.left} ${plural(wk.left,'день','дня','дней')} до конца недели</div>`
+        +`<div class="how"><div style="color:var(--ink);font-weight:600;margin-bottom:4px;">Как считаю — на ${wk.left} ${plural(wk.left,'день','дня','дней')} до конца недели</div>`
         +wc.map(x=>`<div class="${x===wb?'pick':''}">${x===wb?'→':'·'} ${NM[x.k]} — <b>${fmt(x.v)}</b></div>`).join('')
         +`<div class="muted" style="margin-top:6px;">Беру самую осторожную цифру. Это тот же расчёт, что и «по дням», только сумма на всю неделю: деньги на платежи, кредитку, разовые траты и подушку уже отложены.</div></div>`;
       if(longFree>=0)dsSub.innerHTML=foldSub('daily',short,full);
@@ -2549,7 +2570,7 @@ function renderDash(c){
   const payParts=[];
   if(c.pendingPays.length)payParts.push(`до конца ${MONTHS_GEN[+TODAY_YM.split('-')[1]-1]}: ${c.pendingPays.map(p=>dm(p.date)+' — '+fmtN(p.amount)).join(', ')}`);
   if(nextPays.length)payParts.push(`${monName(NEXT_YM)}: ${nextPays.map(p=>dm(p.date)+' — '+fmtN(p.amount)).join(', ')}`);
-  const payments=longReserve-nearOneSum-oneThis-savingsLeft-state.plan.savings-sinkNext;
+  const payments=longReserve-preSal.sum-nearOneSum-oneThis-savingsLeft-state.plan.savings-sinkNext;
   const thisMonName=MONTHS_FULL[+TODAY_YM.split('-')[1]-1].toLowerCase(),nextMonName=monName(NEXT_YM).toLowerCase();
   const potsLive=state.pots.filter(p=>(c.potBal[p.id]||0)>=1);
   $('#leftLifeSub').innerHTML=`<div class="sub-short">нал. ${fmtN(c.cash)} · карта ${fmtN(c.card)}</div>`
@@ -2563,6 +2584,7 @@ function renderDash(c){
     +(!futureInc&&!inNext?'<br>+ 0 — зарплаты не добавлены («План → Доходы и расходы»)':'')
     +(c.plannedInc>0?`<br>+ ${fmtN(c.plannedInc)} запланированные поступления (записи с будущей датой)`:'')
     +(payments>0?`<br>− ${fmtN(payments)} платежи (кредиты, кредитка, долги)`:'')
+    +(preSal.sum>0?`<br>− ${fmtN(preSal.sum)} оставить на начало ${MONTHS_GEN[+preSal.ym.slice(5)-1]}: ${preSal.list.map(x=>esc(x.name)+' '+x.dueDay+'-го').join(', ')} — до зарплаты`:'')
     +(c.plannedExp>0?`<br>− ${fmtN(c.plannedExp)} запланированные траты (записи с будущей датой)`:'')
     +(nearOneSum+oneThis>0?`<br>− ${fmtN(nearOneSum+oneThis)} разовые траты`:'')
     +(sinkNext>0?`<br>− ${fmtN(sinkNext)} копим заранее на будущие траты (${sinks.map(x=>esc(x.o.name)+' — в '+monthLoc(x.o.month)+', по '+fmtN(x.per)+'/мес').join('; ')})`:'')
@@ -2654,7 +2676,7 @@ function renderDash(c){
   // «не потрачено» считаем от той же нормы, что видна в лимите: по плану — дневная норма плана, иначе — по деньгам
   const normPerDay=followEff?planLife/daysInMonth(TODAY_YM):moneyPerDay;
   const savedNow=Math.round(normPerDay*daysTracked-factLife);
-  if(savedNow>300&&daysTracked>=3)ph.push(`За ${daysTracked} дн. потратил на ${fmt(savedNow)} меньше возможного — их можно отложить или потратить сегодня сверх лимита`);
+  if(followEff&&savedNow>300&&daysTracked>=3)ph.push(`За ${daysTracked} дн. потратил на ${fmt(savedNow)} меньше возможного — их можно отложить или потратить сегодня сверх лимита`);
   $('#paydayInfo').innerHTML=c.nextPay?`${esc(c.nextPay.name)} +${fmtN(c.nextPay.amount)} · ${c.nextPay.late?'жду с '+fmtDateShort(c.nextPay.plan):(daysUntil(c.nextPay.date)>0?'через '+daysUntil(c.nextPay.date)+' дн.':'сегодня')}`:'Зарплаты не добавлены';
   if(ph.length&&WHY.daily)WHY.daily+=`<div class="why-note">${ph.join('<br>')}</div>`;
   {const pr=planReality();if(pr&&WHY.daily!==undefined)WHY.daily=pr.html+(WHY.daily||'');}
