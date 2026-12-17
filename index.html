@@ -364,6 +364,14 @@
   .jp-custom{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
   .jp-custom input{width:100%;}
   .jp-sum{margin-bottom:12px;}
+  .card.accent{background:color-mix(in srgb,#f59e0b 9%,var(--card));border-color:color-mix(in srgb,#f59e0b 38%,transparent);}
+  .card.accent>h2{color:color-mix(in srgb,#c2410c 75%,var(--ink));}
+  .card.accent>h2 .chev{stroke:#ea8a0c;}
+  .card.accent>h2 .h2-note{display:none;}
+  .card.accent:not(.folded)>h2 .h2-note{display:inline;}
+  .hf-chips{display:flex;gap:6px;margin:0 0 10px;}
+  .hf-chips button{flex:none;font:inherit;font-size:13.5px;padding:7px 12px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--ink2);cursor:pointer;}
+  .hf-chips button.on{background:var(--ink);color:var(--card);border-color:var(--ink);}
   .jp-big{font-size:28px;font-weight:650;color:var(--ink);letter-spacing:-.01em;}
   .jp-sub{font-size:13.5px;color:var(--ink2);margin-top:2px;}
   .jp-cmp{font-size:13px;color:var(--muted);margin-top:4px;}
@@ -800,12 +808,12 @@
 
   <div id="payAsk"></div>
 
-  <div class="card" id="payListCard" data-nofold>
+  <div class="card accent" id="payListCard">
     <h2>Ближайшие платежи <span class="muted h2-note" id="payListRange"></span></h2>
     <div id="payList"></div>
   </div>
 
-  <div class="card" id="weekCatCard" data-nofold>
+  <div class="card accent" id="weekCatCard">
     <h2>На эту неделю <span class="muted h2-note" id="weekCatSrc"></span></h2>
     <div id="weekCat"></div>
   </div>
@@ -920,25 +928,9 @@
   <div class="nospend-row" id="noSpendRow"></div>
 
   <div id="txDup"></div>
-  <div class="card" id="jpCard">
-    <h2>Траты за период</h2>
-    <div class="jp-chips" id="jpChips" role="radiogroup" aria-label="Период">
-      <button type="button" data-jp="today">Сегодня</button><button type="button" data-jp="yest">Вчера</button><button type="button" data-jp="d3">3 дня</button><button type="button" data-jp="week">Неделя</button><button type="button" data-jp="month">Месяц</button><button type="button" data-jp="custom">Свой период</button>
-    </div>
-    <div class="jp-month" id="jpMonth">
-      <button type="button" class="icon-btn sp-nav" id="jpPrev" aria-label="Предыдущий месяц"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
-      <span id="jpMonthLbl"></span>
-      <button type="button" class="icon-btn sp-nav" id="jpNext" aria-label="Следующий месяц"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
-    </div>
-    <div class="jp-custom" id="jpCustom">
-      <label class="field"><span>С</span><input type="date" id="jpFrom"></label>
-      <label class="field"><span>По</span><input type="date" id="jpTo"></label>
-    </div>
-    <div id="txSummary"></div>
-  </div>
-
   <div class="card">
     <h2>История по месяцам</h2>
+    <div class="hf-chips" id="hfChips"><button type="button" data-hf="all" class="on">Всё</button><button type="button" data-hf="exp">Траты</button><button type="button" data-hf="inc">Поступления</button></div>
     <div id="txHistory"></div>
   </div>
   <div class="card" id="spendCard">
@@ -1099,7 +1091,7 @@
       <li><b>Один раз:</b> «План» → «Доходы и расходы» — зарплата, кредиты, долги, крупные траты.</li>
       <li><b>Один раз:</b> на главной нажми «Деньги сейчас» и впиши наличные и карту.</li>
       <li><b>Каждый день:</b> потратил — «+» внизу. Не тратил — ничего не нужно.</li>
-      <li><b>Вечером:</b> загляни в Журнал → «Траты за период» → «Сегодня» — всё ли записал.</li>
+      <li><b>Вечером:</b> загляни в Журнал → «История по месяцам» — всё ли записал за сегодня.</li>
       <li><b>В день зарплаты:</b> на главной ответь, пришла ли она, — «Пришла» и фактическая дата, или «Ещё нет».</li>
       <li><b>Смотри</b> на большую цифру — столько можно потратить сегодня. Нажми на неё — увидишь расчёт.</li>
       <li><b>Раз в неделю:</b> загляни в «На что уходят деньги» на главной — какая категория съедает больше всего. Нажми на неё — увидишь сами траты.</li>
@@ -1129,7 +1121,8 @@
         <dt>Цель к дате</dt><dd>Впиши сумму и, если надо, дату. Скажу, успеваешь ли и сколько откладывать с каждой зарплаты — или к какому дню реально накопишь. Считаю по дням со всеми платежами, и так, чтобы после этого хватило на жизнь. <i>Пример: 45 000 к 20 дек — не успеваешь, реально ≈ к марту.</i></dd>
         <dt>Разовый доход</dt><dd>Премия, подработка, продажа, вернут долг — деньги, которые придут один раз. Добавь в «План → Доходы и расходы → Разовые поступления»: когда и сколько. Сразу учту в «на жизнь», цели и «Потяну?»; в этот день спрошу «деньги пришли?». <i>Пример: 20 дек придёт 40 000 → цель «диван к 25 дек» станет реальной.</i></dd>
         <dt>Потяну?</dt><dd>Вводишь трату от 300 ₽ — под суммой сразу ответ: ✓ потянешь (все платежи в срок), ⚠ впритык (дальше придётся ужаться) или ✗ не хватит. <i>Пример: 5 000 — «Потянешь, на жизнь будет 1 055 в день вместо 1 234».</i></dd>
-        <dt>Траты за период</dt><dd>В Журнале: выбери Сегодня, Вчера, 3 дня, Неделю, Месяц или свои даты — увидишь сумму, среднее за день, сравнение с прошлым таким же периодом и все записи по дням. Нажми на категорию — останутся только её записи.</dd>
+        <dt>История по месяцам</dt><dd>В Журнале: все записи по месяцам. Сверху выбери «Всё», «Траты» или «Поступления». Нажми на месяц — откроется список. <i>Декабрь: −36 000 · +88 000 → нажми → все записи декабря.</i></dd>
+        <dt>На что уходят деньги</dt><dd>В Журнале: все траты месяца по категориям, включая платежи по кредитам, аренду и другие регулярные платежи.</dd>
         <dt>Сегодня потрачено</dt><dd>Строка на главной: сколько ты записал трат за сегодня. Нажми — откроется Журнал за сегодня.</dd>
         <dt>Дата разовой траты</dt><dd>Число, к которому нужны деньги. Ближе месяца — сумма откладывается заранее и лимит на день её учитывает. Дальше — откладываю понемногу каждый месяц.</dd>
         <dt>Весь свободный остаток в долги</dt><dd>Переключатель в «Когда закроются долги»: всё, что остаётся после трат и подушки, идёт в долги — сначала без срока, потом досрочно со сроком. Рядом видно, к какому месяцу закроешь с ним и без него.</dd>
@@ -3335,9 +3328,10 @@ document.addEventListener('change',e=>{
   if(e.target&&(e.target.id==='jpFrom'||e.target.id==='jpTo')){JP.from=$('#jpFrom').value;JP.to=$('#jpTo').value;JP.cat=null;renderJP();}
 });
 function openJournalToday(){
-  JP.mode='today';JP.cat=null;switchTab('tx');
-  const card=$('#jpCard');if(card&&card.classList.contains('foldable'))setFold(card,false);
-  renderJP();setTimeout(()=>card&&card.scrollIntoView({behavior:'smooth',block:'start'}),60);
+  switchTab('tx');
+  const card=$('#txHistory').closest('.card');if(card&&card.classList.contains('foldable'))setFold(card,false);
+  const d=document.querySelector('#txHistory details.month[data-ym="'+TODAY_YM+'"]');if(d)d.open=true;
+  setTimeout(()=>card&&card.scrollIntoView({behavior:'smooth',block:'start'}),60);
 }
 /* строка на главной: сколько потрачено сегодня */
 function renderTodayLine(){
@@ -3583,6 +3577,11 @@ function txRow(t){
   const cls=(t.type==='move'||t.type==='save'||t.type==='unsave')?'':(sign==='+'?'pos':'neg');
   return `<div class="txr"><div class="txm"><div class="txc">${esc(t.category)}${fut}${dup}</div><div class="txs">${fmtDateShort(t.date)} · ${kind}${t.note&&!(t.srcKey)?' · '+esc(t.note):''}${t.srcKey&&!/\(авто\)/.test(t.note||'')?` · <button type="button" class="linkish" data-unlinkpay="${t.id}" style="padding:0;min-height:0;font-size:12.5px;">не она?</button>`:''}</div></div><div class="txa ${cls}">${sign}${fmtN(t.amount)}</div><button class="del" data-del="${t.id}" aria-label="Удалить запись">✕</button></div>`;
 }
+let HF='all';
+const hfOk=t=>HF==='all'||(HF==='exp'?t.type==='exp':t.type==='inc');
+const hfEmpty=()=>`<div class="muted" style="padding:8px 0;">${HF==='inc'?'Поступлений в этом месяце нет.':'Трат в этом месяце нет.'}</div>`;
+document.addEventListener('click',e=>{const b=e.target.closest('#hfChips [data-hf]');if(!b)return;HF=b.dataset.hf;
+  $('#hfChips').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));renderTx();});
 function renderTx(){
   {const ops=state.tx.filter(t=>t.date===TODAY_ISO&&!t.srcKey).length,ns=(state.noSpend||[]).includes(TODAY_ISO);
    $('#noSpendRow').innerHTML=ops?'':(ns?'<div class="muted" style="text-align:center;">Сегодня отмечен как день без трат</div>':'<button class="btn block" type="button" data-nospend style="min-height:44px;font-size:15px;">Сегодня трат не было</button>');}
@@ -3605,11 +3604,12 @@ function renderTx(){
   months.forEach((ym,idx)=>{
     const list=byM[ym].slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
     let e=0,i=0;for(const t of list){if(t.date>TODAY_ISO)continue;if(t.type==='exp')e+=t.amount;else if(t.type==='inc')i+=t.amount;}
+    const sh=list.filter(hfOk);
     const open=openBefore.has(ym);   // при заходе все месяцы свёрнуты
     const eager=open||idx<2;   // старые месяцы рисуем только когда их раскрыли — журнал не тормозит
     h+=`<details class="month" data-ym="${ym}" ${open?'open':''}>
       <summary><span>${monthFull(ym)}</span><span class="m-sum">${[e?`<span class="neg">−${fmtN(e)}</span>`:'',i?`<span class="pos">+${fmtN(i)}</span>`:''].filter(Boolean).join(' · ')||'—'}</span></summary>
-      <div class="m-body" ${eager?'':'data-lazy="1"'}>${eager?list.map(txRow).join(''):''}</div></details>`;
+      <div class="m-body" ${eager?'':'data-lazy="1"'}>${eager?(sh.map(txRow).join('')||hfEmpty()):''}</div></details>`;
   });
   $('#txHistory').innerHTML=h;
 }
@@ -3617,7 +3617,7 @@ document.getElementById('txHistory').addEventListener('toggle',e=>{
   const d=e.target;if(!d.open||!d.dataset||!d.dataset.ym)return;
   const body=d.querySelector('[data-lazy]');if(!body)return;
   const list=state.tx.filter(t=>t.date.slice(0,7)===d.dataset.ym).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
-  body.innerHTML=list.map(txRow).join('');body.removeAttribute('data-lazy');
+  body.innerHTML=list.filter(hfOk).map(txRow).join('')||hfEmpty();body.removeAttribute('data-lazy');
 },true);
 
 /* ================= история ================= */
@@ -3745,7 +3745,8 @@ function renderPayList(c){
   const keep=R.filter(r=>!r.done||r.date>=recent||/pl-warn/.test(r.html)),hidden=R.filter(r=>!keep.includes(r));
   const shown=keep.map(r=>r.html).join('')+(hidden.length?`<details class="pl-more"><summary>ещё ${hidden.length} ${plural(hidden.length,'отмеченный','отмеченных','отмеченных')} за неделю</summary>${hidden.map(r=>r.html).join('')}</details>`:'');
   box.innerHTML=R.length?shown:`<div class="muted" style="font-size:14px;">В ближайшие 2 недели платежей нет. Аренду, коммуналку, связь и кредиты добавь в «План → Доходы и расходы → Регулярные платежи».</div>`;
-  setSum('payListCard','');
+  {const todo=R.filter(r=>!r.done&&!/pl-r (inc|mark)/.test(r.html)),od=todo.filter(r=>/pl-r over/.test(r.html)).length,inc=R.filter(r=>!r.done&&/pl-r inc/.test(r.html)).length,mk=R.filter(r=>/pl-r mark/.test(r.html)).length;
+   setSum('payListCard',[todo.length?todo.length+' к оплате':'',od?'<span class="neg">'+od+' просроч.</span>':'',inc?inc+' придёт':'',mk?'отложить?':''].filter(Boolean).join(' · ')||'всё оплачено');}
 }
 /* «… на диван»: пришли деньги с пометкой, на что они, — предлагаем отложить их как разовую трату */
 function earmarkSuggestions(){
@@ -3814,7 +3815,7 @@ function renderWeekCats(c){
   const wk=weekInfo(),isLife=t=>t.type==='exp'&&!t.creditId&&!t.oneId;
   const wTx=state.tx.filter(t=>isLife(t)&&t.date>=wk.start&&t.date<=TODAY_ISO);
   const known=new Set(top.map(x=>x[0]));
-  const W=WEEK.total;
+  const W=WEEK.total;setSum('weekCatCard',fmt(W));
   box.innerHTML=groups.map(g=>{
     const spent=wTx.filter(t=>g.other?!known.has(t.category||'Другое'):g.cats.includes(t.category||'Другое')).reduce((a,t)=>a+t.amount,0);
     const bud=W*g.share,left=bud-spent,pct=bud>0?Math.min(100,spent/bud*100):(spent>0?100:0);
@@ -3912,8 +3913,8 @@ function spMonths(){
 function spCollect(yms){
   const set=new Set(yms),by={};let total=0;
   for(const t of state.tx){
-    if(t.type!=='exp'||t.creditId||t.date>TODAY_ISO||!set.has(t.date.slice(0,7)))continue;
-    const k=t.category||'Другое';by[k]=(by[k]||0)+t.amount;total+=t.amount;
+    if(t.type!=='exp'||t.date>TODAY_ISO||!set.has(t.date.slice(0,7)))continue;
+    const k=(t.category||'Другое').replace(/^(Кредит|Платёж): (?=(Кредит|Платёж))/i,'');by[k]=(by[k]||0)+t.amount;total+=t.amount;
   }
   return {by,total};
 }
@@ -3941,7 +3942,7 @@ function renderSpend(){
   if(monthNum(prevWin[0])>=monthNum(firstYM)){
     prev=spCollect(prevWin);
     if(partial){const lastPrev=prevWin[prevWin.length-1];prev={by:{},total:0};
-      for(const t of state.tx){if(t.type!=='exp'||t.creditId)continue;const ym=t.date.slice(0,7);
+      for(const t of state.tx){if(t.type!=='exp')continue;const ym=t.date.slice(0,7);
         if(!prevWin.includes(ym)||(ym===lastPrev&&+t.date.slice(8)>partial))continue;
         const k=t.category||'Другое';prev.by[k]=(prev.by[k]||0)+t.amount;prev.total+=t.amount;}}
   }
@@ -4049,7 +4050,7 @@ function renderSpend(){
       <div class="sp-bar"><i style="width:${(r.v/maxV*100).toFixed(1)}%;background:${r.color}"></i></div></div><svg class="sp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>${detFor(r)}`;
   }
   $('#spList').innerHTML=list;
-  $('#spNote').innerHTML=tot?`Нажми на кусок или строку — покажу, на что именно ушли деньги.${prev.total>0?(mode===1?(partial?' Стрелки ↑↓ — по сравнению с теми же днями прошлого месяца (если разница заметная).':' Стрелки ↑↓ — по сравнению с прошлым месяцем (если разница заметная).'):' Стрелки ↑↓ — по сравнению с тремя месяцами до этого.'):''} Платежи по кредитам сюда не входят — только траты.`:'';
+  $('#spNote').innerHTML=tot?`Нажми на кусок или строку — покажу, на что именно ушли деньги.${prev.total>0?(mode===1?(partial?' Стрелки ↑↓ — по сравнению с теми же днями прошлого месяца (если разница заметная).':' Стрелки ↑↓ — по сравнению с прошлым месяцем (если разница заметная).'):' Стрелки ↑↓ — по сравнению с тремя месяцами до этого.'):''} Платежи по кредитам и счетам тоже здесь.`:'';
   SP.rows=rows;SP.tot=tot;
   spApplySel();
   if(fresh&&tot)spSweep();
