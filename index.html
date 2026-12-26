@@ -437,6 +437,14 @@
   .tx-check.bad{background:color-mix(in srgb,var(--red) 14%,transparent);}
   .goal-more{margin-top:10px;padding-top:8px;border-top:1px solid color-mix(in srgb,currentColor 15%,transparent);display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
   .sub-h{font-size:15px;margin:18px 0 6px;}
+  .cats-list{display:flex;flex-wrap:wrap;gap:8px;}
+  .cat-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;border-radius:999px;background:color-mix(in srgb,var(--green) 12%,transparent);font-size:14px;}
+  .cat-chip.own{background:color-mix(in srgb,var(--green) 24%,transparent);}
+  .cat-chip.off{opacity:.45;text-decoration:line-through;}
+  .cat-chip button{border:0;background:transparent;color:var(--muted);font-size:12px;padding:2px 6px;cursor:pointer;min-height:24px;}
+  .cat-chip.off button{text-decoration:none;}
+  .sp-row.inc{cursor:default;}
+  .sp-bal{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--raised);font-size:14px;}
   .sub-real{margin-top:3px;font-size:12px;color:var(--amber);}
   .cc-ok{margin:8px 0 2px;padding:8px 10px;border-radius:10px;font-size:13px;background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--ink);}
   .cc-ok.bad{background:color-mix(in srgb,var(--red) 14%,transparent);}
@@ -874,6 +882,8 @@
       <span><b>Соблюдаю план месяца</b><span class="muted">лимит дня учитывает траты на жизнь из плана</span></span>
       <input type="checkbox" id="followPlan" class="switch">
     </label>
+    <div class="muted" id="planAutoNote" style="font-size:13px;margin:4px 0 6px;">Выключено — «можно тратить» считается сам, от реальных денег и всех платежей. Включи, если хочешь жить по своему плану трат: тогда появятся ползунки.</div>
+    <div id="planDecide">
     <div class="slider-row">
       <div class="top-row"><span>Траты на жизнь</span><span class="val" id="slSpendVal"></span></div>
       <div class="explain"><b>Все обычные траты за месяц</b>, не только еда: продукты, машина и бензин, связь, кафе, одежда, мелочи. Не входят: кредиты, кредитка, разовые траты из плана и копилки — они считаются отдельно.</div>
@@ -893,6 +903,7 @@
     <div class="row" style="margin-top:10px;gap:8px;">
       <button class="btn small" id="btnPreset5030">Авто: 50/30/20</button>
       <button class="btn small" id="btnPresetDebts">Максимум в долги</button>
+    </div>
     </div>
     <div style="text-align:center;margin-top:14px;">
       <button class="btn primary" id="btnPlanReady" style="font-size:15px;padding:10px 22px;">План готов — на главную</button>
@@ -951,6 +962,7 @@
       <div class="sp-donut" id="spDonut"></div>
       <div class="sp-list" id="spList"></div>
     </div>
+    <div id="spInc"></div>
     <div class="footer-note" id="spNote"></div>
   </div>
 </section>
@@ -1035,6 +1047,12 @@
     <div id="oneTimeForm"></div>
     <button class="btn small" id="addOneTime">+ Добавить разовую трату</button>
     <div class="footer-note">Если намечается трата или событие (налог, подарок, ремонт, отпуск) — отметь её здесь и укажи, <b>к какому числу</b> нужны деньги. Ближе месяца — сумма откладывается заранее, и лимит на день сразу её учитывает. Дальше — приложение разделит сумму на равные части и будет откладывать понемногу каждый месяц, чтобы к этой дате не было провала. Когда оплатишь — нажми «Оплатил картой» или «Наличными»: трата запишется в журнал и спишется с кошелька. «Отменилась» — если трата не нужна.</div>
+  </div>
+  <div class="card" id="setCatsCard">
+    <h2>Категории трат</h2>
+    <div class="muted" style="font-size:13px;margin:-4px 0 10px;">Добавь свои (Кафе, Ребёнок, Животные…) и скрой ненужные — они пропадут из окна «+». Старые записи не меняются. Своё можно добавить и прямо в окне «+»: «Категория» → «＋ Своя категория…». Ежемесячные платежи (аренда, ипотека, коммуналка) — не сюда, а в «Регулярные платежи»: так они откладываются заранее.</div>
+    <div id="catsList" class="cats-list"></div>
+    <button class="btn small" id="addCatBtn" style="margin-top:10px;">+ Своя категория</button>
   </div>
   <div class="card" style="text-align:center;">
     <button class="btn primary" id="btnOnboarded" style="font-size:15px;padding:10px 22px;">Всё заполнил — к плану месяца</button>
@@ -1121,6 +1139,8 @@
         <dt>Кредитка по месяцам</dt><dd>У покупок каждого месяца свой срок без процентов — до конца 3-го месяца: купил в ноябре — банк ждёт до 28 февраля, в декабре — до 31 марта. Гашу раньше, с запасом 15 дней. Зелёная плашка «✓ процентов не будет» значит: вносишь по плану — в льготный период укладываешься. <i>Пример: долг 8 260 без % до 31 янв, по плану закроешь 15 янв — на 16 дней раньше.</i></dd>
         <dt>Цель к дате</dt><dd>Впиши сумму и, если надо, дату. Скажу, успеваешь ли и сколько откладывать с каждой зарплаты — или к какому дню реально накопишь. Считаю по дням со всеми платежами, и так, чтобы после этого хватило на жизнь. <i>Пример: 45 000 к 20 дек — не успеваешь, реально ≈ к марту.</i></dd>
         <dt>Разовый доход</dt><dd>Премия, подработка, продажа, вернут долг — деньги, которые придут один раз. Добавь в «План → Доходы и расходы → Разовые поступления»: когда и сколько. Сразу учту в «на жизнь», цели и «Потяну?»; в этот день спрошу «деньги пришли?». <i>Пример: 20 дек придёт 40 000 → цель «диван к 25 дек» станет реальной.</i></dd>
+        <dt>Свои категории</dt><dd>В окне «+» → «Категория» → «＋ Своя категория…», или в «План → Доходы и расходы → Категории трат». Там же можно скрыть ненужные. <i>Пример: добавил «Кафе» — кофе и обеды теперь отдельно в «На что уходят деньги».</i></dd>
+        <dt>Кредитка: внёс меньше</dt><dd>Нажми «Внёс» и впиши, сколько реально внёс. Этот взнос засчитан, остаток переносится на следующие зарплаты — они станут больше. Главное, чтобы успеть до срока банка: если нет — приложение предупредит. <i>Пример: по плану 6 800, внёс 4 000 → 10 янв будет 7 660 вместо 6 660.</i></dd>
         <dt>Потяну?</dt><dd>Вводишь трату от 300 ₽ — под суммой сразу ответ: ✓ потянешь (все платежи в срок), ⚠ впритык (дальше придётся ужаться) или ✗ не хватит. <i>Пример: 5 000 — «Потянешь, на жизнь будет 1 055 в день вместо 1 234».</i></dd>
         <dt>История по месяцам</dt><dd>В Журнале: все записи по месяцам. Сверху выбери «Всё», «Траты» или «Поступления». Нажми на месяц — откроется список. <i>Декабрь: −36 000 · +88 000 → нажми → все записи декабря.</i></dd>
         <dt>На что уходят деньги</dt><dd>В Журнале: все траты месяца по категориям, включая платежи по кредитам, аренду и другие регулярные платежи.</dd>
@@ -1395,6 +1415,7 @@ let state=load()||defaults();
   if(state.goal===undefined)state.goal=0;
   if(state.goalDate===undefined)state.goalDate='';
   if(!Array.isArray(state.oneInc))state.oneInc=[];
+  if(!Array.isArray(state.hiddenCats))state.hiddenCats=[];
   if(!Array.isArray(state.pots))state.pots=[];
   if(state.tourDone===undefined)state.tourDone=!!(state.onboarded||state.tx.length||state.incomes.length);
   // разовые траты: с какого месяца начали копить (для равных взносов на дальние траты)
@@ -1563,6 +1584,13 @@ function ccModel(payDates){
   for(const x of list){const r=Math.min(x.amount,repaid);x.left=x.amount-r;repaid-=r;}
   const margin=ccMargin();
   const bucket={};
+  // уже внёс в этом цикле (за ~12 дней до ближайшего взноса) — этот взнос считаю сделанным, хоть и меньшей суммой:
+  // остаток долга уходит на следующие зарплаты. Внёс меньше сейчас → в следующий раз взнос больше.
+  const nextD=payDates.find(d=>d>TODAY_ISO||(d===TODAY_ISO&&!repayToday));
+  let winFrom=nextD?addDaysISO(nextD,-12):'';
+  if(nextD){const prevPay=payList(addMonths(TODAY_YM,-1),TODAY_YM).filter(p=>!p.one&&p.date<TODAY_ISO&&p.date<nextD).map(p=>p.date).sort().pop();
+    if(prevPay&&addDaysISO(prevPay,1)>winFrom)winFrom=addDaysISO(prevPay,1);}   // взнос, сделанный в прошлую зарплату, — за прошлый раз
+  const coveredD=nextD&&state.tx.some(t=>t.type==='repay'&&t.date<=TODAY_ISO&&t.date>=winFrom)?nextD:null;
   for(const x of list){
     x.target=addDaysISO(x.bankDl,-margin);
     if(x.left<1){x.left=0;x.plan=[];continue;}
@@ -1571,6 +1599,7 @@ function ccModel(payDates){
     else{
       const lim=x.target>TODAY_ISO?x.target:x.bankDl;
       D=payDates.filter(d=>d<=lim&&(d>TODAY_ISO||(d===TODAY_ISO&&!repayToday)));
+      if(coveredD&&D.length>1&&D[0]===coveredD)D=D.slice(1);
       if(x.target<=TODAY_ISO)D=D.slice(0,1);         // запас уже съеден — гасим с ближайших денег
       if(!D.length)D=[x.target>TODAY_ISO?x.target:TODAY_ISO];
     }
@@ -2822,7 +2851,7 @@ $('#inCash').addEventListener('input',e=>{if(e.target.value.trim()==='')return;c
 $('#followPlan').addEventListener('change',e=>{
   state.plan.follow=e.target.checked;save();
   showToast(e.target.checked?'План учитывается: лимит дня ограничен твоим планом жизни.':'План выключен: считаю по деньгам и по твоим фактическим тратам.');
-  renderComputed(false);
+  renderComputed(false);try{renderPlan();}catch(err){}
 });
 /* цель накопления */
 /* ===== Цель: сколько денег будет к дате — день за днём, с реальными платежами каждого месяца ===== */
@@ -2981,26 +3010,41 @@ function renderPlan(){
   {const pr=planReality();const el=$('#planReality');if(el)el.innerHTML=pr?pr.html:'';}
   const ym=state.plan.month;
   const c=compute();
-  const income=incomeFor(ym);
-  const credits=c.credits.filter(cr=>cr.active&&monthNum(ym)<=monthNum(cr.last)&&!(ym===TODAY_YM&&cr.paidThisMonth)).reduce((s,cr)=>s+cr.monthly,0);
-  const cc=ccDueFor(c,ym);
+  const cur=ym===TODAY_YM;
+  const inM=t=>t.date.slice(0,7)===ym&&t.date<=TODAY_ISO;
+  const sub=(done,left)=>cur&&done>0?`<div class="muted" style="font-size:12px;">уже ${fmtN(done)}${left>0?` · ещё ${fmtN(left)}`:''}</div>`:'';
+  // текущий месяц считаю честно: что уже пришло/ушло + что ещё впереди. Раньше доход брался целиком, а оплаченное выпадало — итог раздувался.
+  let incDone=0,incLeft=incomeFor(ym);
+  if(cur){incDone=state.tx.filter(t=>t.type==='inc'&&inM(t)).reduce((s,t)=>s+t.amount,0);
+    incLeft=payList(ym,ym).filter(p=>!p.tx).reduce((s,p)=>s+p.amount,0);}
+  const income=incDone+incLeft;
+  const crDone=cur?state.tx.filter(t=>t.creditId&&inM(t)).reduce((s,t)=>s+t.amount,0):0;
+  const crLeft=c.credits.filter(cr=>cr.active&&monthNum(ym)<=monthNum(cr.last)&&!(cur&&cr.paidThisMonth)).reduce((s,cr)=>s+cr.monthly,0);
+  const credits=crDone+crLeft;
+  const ccDone=cur?state.tx.filter(t=>t.type==='repay'&&inM(t)).reduce((s,t)=>s+t.amount,0):0;
+  const ccLeft=ccDueFor(c,ym),cc=ccDone+ccLeft;
   const debtsAuto=debtsAutoFor(c,ym);
   const oneOpen=state.oneTime.filter(o=>o.month===ym&&!o.done);
-  const one=oneOpen.reduce((s,o)=>s+num(o.amount),0);
+  const oneDoneL=cur?state.oneTime.filter(o=>o.done&&o.paidTx).map(o=>({o,t:state.tx.find(t=>t.id===o.paidTx)})).filter(x=>x.t&&inM(x.t)):[];
+  const oneDone=oneDoneL.reduce((s,x)=>s+x.t.amount,0),oneLeft=oneOpen.reduce((s,o)=>s+num(o.amount),0),one=oneDone+oneLeft;
   const manual=manualFor(c,ym);
   const sinkM=sinkFor(ym),sinkL=sinkList().filter(x=>monthNum(ym)>=monthNum(x.start)&&monthNum(ym)<monthNum(x.o.month));
-  const free=income-credits-cc-debtsAuto-manual-one-sinkM-state.plan.spending-state.plan.savings;
-  let calc=`<div class="calc-line"><span class="name">Плановый доход (${monthFull(ym)})</span><span>+${fmt(income)}</span></div>`;
-  if(credits>0)calc+=`<div class="calc-line"><span class="name">Кредиты</span><span>−${fmt(credits)}</span></div>`;
-  if(cc>0)calc+=`<div class="calc-line"><span class="name">Взносы на кредитку <div class="muted" style="font-size:12px;">${c.ccSched.filter(x=>x.date.slice(0,7)===ym).map(x=>fmtDateShort(x.date)+' — '+fmtN(x.amount)).join('; ')}</div></span><span>−${fmt(cc)}</span></div>`;
+  const factL=cur?factSpentLife(ym):0;
+  const lifeM=Math.max(num(state.plan.spending),factL);
+  const free=income-credits-cc-debtsAuto-manual-one-sinkM-lifeM-state.plan.savings;
+  let calc=`<div class="calc-line"><span class="name">${cur?'Доходы месяца':'Плановый доход'} (${monthFull(ym)})${sub(incDone,incLeft)}</span><span>+${fmt(income)}</span></div>`;
+  if(credits>0)calc+=`<div class="calc-line"><span class="name">Кредиты и регулярные платежи${sub(crDone,crLeft)}</span><span>−${fmt(credits)}</span></div>`;
+  if(cc>0)calc+=`<div class="calc-line"><span class="name">Взносы на кредитку${sub(ccDone,ccLeft)}${ccLeft>0?`<div class="muted" style="font-size:12px;">${c.ccSched.filter(x=>x.date.slice(0,7)===ym).map(x=>fmtDateShort(x.date)+' — '+fmtN(x.amount)).join('; ')}</div>`:''}</span><span>−${fmt(cc)}</span></div>`;
   if(debtsAuto>0)calc+=`<div class="calc-line"><span class="name">Долги с дедлайном (авто)</span><span>−${fmt(debtsAuto)}</span></div>`;
   if(manual>0)calc+=`<div class="calc-line"><span class="name">Долги без дедлайна (ползунок)</span><span>−${fmt(manual)}</span></div>`;
-  calc+=`${one>0?`<div class="calc-line"><span class="name">Разовые траты <div class="muted" style="font-size:12px;">${oneOpen.map(o=>esc(o.name)+' — '+fmtN(num(o.amount))+' ₽'+(oneDate(o)?' ('+fmtDateShort(oneDate(o))+')':'')).join('; ')}</div></span><span>−${fmt(one)}</span></div>`:''}
+  const oneNames=[...oneDoneL.map(x=>esc(x.o.name)+' — '+fmtN(x.t.amount)+' ✓'),...oneOpen.map(o=>esc(o.name)+' — '+fmtN(num(o.amount))+(oneDate(o)?' ('+fmtDateShort(oneDate(o))+')':''))];
+  calc+=`${one>0?`<div class="calc-line"><span class="name">Разовые траты <div class="muted" style="font-size:12px;">${oneNames.join('; ')}</div></span><span>−${fmt(one)}</span></div>`:''}
     ${sinkM>0?`<div class="calc-line"><span class="name">Копим заранее на будущие траты<div class="muted" style="font-size:12px;">${sinkL.map(x=>esc(x.o.name)+' (в '+monthLoc(x.o.month)+') — по '+fmtN(x.per)+' ₽/мес').join('; ')}</div></span><span>−${fmt(sinkM)}</span></div>`:''}
-    <div class="calc-line"><span class="name">Траты на жизнь (ползунок)</span><span>−${fmt(state.plan.spending)}</span></div>
-    <div class="calc-line"><span class="name">Подушка (ползунок)</span><span>−${fmt(state.plan.savings)}</span></div>
-    <div class="calc-line total"><span>Итог месяца</span><span class="${free>=0?'pos':'neg'}">${free>=0?'+':''}${fmt(free)}</span></div>`;
+    <div class="calc-line"><span class="name">Траты на жизнь${cur?`<div class="muted" style="font-size:12px;">уже ${fmtN(factL)}${factL>=num(state.plan.spending)?' — больше плана, беру факт':` · план ${fmtN(state.plan.spending)}`}</div>`:' (план)'}</span><span>−${fmt(lifeM)}</span></div>
+    ${state.plan.savings>0?`<div class="calc-line"><span class="name">Подушка (ползунок)</span><span>−${fmt(state.plan.savings)}</span></div>`:''}
+    <div class="calc-line total"><span>${cur?'Итог месяца (пришло − ушло)':'Итог месяца'}</span><span class="${free>=0?'pos':'neg'}">${free>=0?'+':''}${fmt(free)}</span></div>`;
   $('#planCalc').innerHTML=calc;
+  {const on=state.plan.follow!==false;const d=$('#planDecide'),n=$('#planAutoNote');if(d)d.style.display=on?'':'none';if(n)n.style.display=on?'none':'';}
   // ползунки растягиваются под доход: при зарплате 120 000 нельзя упираться в 30 000
   {const inc=Math.max(incomeFor(TODAY_YM),incomeFor(NEXT_YM));const up=v=>Math.ceil(v/5000)*5000;
    $('#slSpend').max=Math.max(30000,up(inc),up(state.plan.spending));$('#slSave').max=Math.max(20000,up(inc*0.5),up(state.plan.savings));
@@ -3013,7 +3057,7 @@ function renderPlan(){
   $('#allFreeToDebts').checked=state.plan.allFreeToDebts;
   const fact=factSpentLife(ym);
   $('#planResult').innerHTML=(free>=0
-    ?`<div class="banner ok">План сходится: остаётся ${fmt(free)}.<br>Если так и пойдёт — в конце месяца отложишь ≈ <b>${fmt(state.plan.savings+free)}</b>.${ym===TODAY_YM?` Траты на жизнь: ${fmt(fact)} из ${fmt(state.plan.spending)}.`:''}</div>`
+    ?`<div class="banner ok">${cur?`${monthFull(ym)[0].toUpperCase()+monthFull(ym).slice(1).replace(/ \d+$/,'')} закрываешь в плюс ≈ <b>${fmt(state.plan.savings+free)}</b> — на столько больше пришло, чем ушло (считаю и то, что уже было, и то, что впереди). На руках к концу месяца ≈ <b>${fmt(c.cash+c.card+incLeft-crLeft-ccLeft-oneLeft-Math.max(0,lifeM-factL))}</b>.`:`План сходится: за месяц останется ≈ <b>${fmt(state.plan.savings+free)}</b>.`}</div>`
     :`<div class="banner danger">План не сходится: не хватает ${fmt(-free)}. Уменьши траты на жизнь или взносы по долгам — или это разовый тяжёлый месяц, тогда в следующих догонишь.</div>`);
   /* конверты */
   const envFact=state.envelopes.map((e,i)=>({
@@ -3365,13 +3409,46 @@ function renderTodayLine(){
 }
 
 const METHOD_PILL={cash:'<span class="pill p-cash">наличные</span>',card:'<span class="pill p-card">карта</span>',credit:'<span class="pill p-credit">кредитка</span>'};
+function expCats(){const h=state.hiddenCats||[];return EXP_CATS.filter(c=>!h.includes(c)).concat(state.customCats);}
 function rebuildCats(){
   const type=$('#txType').value;
-  const cats=type==='inc'?INC_CATS:EXP_CATS.concat(state.customCats);
+  const cats=type==='inc'?INC_CATS:expCats();
   const sel=$('#txCat');
   const prev=sel.value;
-  sel.innerHTML=cats.map(c=>`<option ${c===prev?'selected':''}>${esc(c)}</option>`).join('');
+  sel.innerHTML=cats.map(c=>`<option ${c===prev?'selected':''}>${esc(c)}</option>`).join('')+(type==='inc'?'':'<option value="__new">＋ Своя категория…</option>');
+  sel.dataset.prev=sel.value;
 }
+/* своя категория: добавить из окна «+» или в «План → Доходы и расходы → Категории трат» */
+function addCustomCat(){
+  const raw=prompt('Название новой категории (например: Ипотека, Ребёнок, Кафе):','');
+  const nm=(raw||'').trim().replace(/\s+/g,' ').slice(0,30);if(!nm)return null;
+  const all=EXP_CATS.concat(state.customCats);const same=all.find(c=>c.toLowerCase()===nm.toLowerCase());
+  if(same){if(state.hiddenCats)state.hiddenCats=state.hiddenCats.filter(c=>c!==same);save();showToast(`«${esc(same)}» уже есть — выбрал её.`);return same;}
+  state.customCats.push(nm);save();showToast(`Категория «${esc(nm)}» добавлена.`);return nm;
+}
+document.getElementById('txCat').addEventListener('change',e=>{
+  const sel=e.target;if(sel.value!=='__new'){sel.dataset.prev=sel.value;return;}
+  const nm=addCustomCat();rebuildCats();sel.value=nm||sel.dataset.prev||sel.options[0].value;sel.dataset.prev=sel.value;
+  try{renderCatsSetup();}catch(err){}
+});
+function renderCatsSetup(){
+  const el=$('#catsList');if(!el)return;const h=state.hiddenCats||[];
+  const used=c=>state.tx.filter(t=>t.type==='exp'&&t.category===c).length;
+  el.innerHTML=EXP_CATS.map(c=>`<span class="cat-chip ${h.includes(c)?'off':''}">${esc(c)}${c==='Другое'?'':`<button type="button" data-cathide="${esc(c)}" aria-label="${h.includes(c)?'Показать':'Скрыть'}">${h.includes(c)?'показать':'✕'}</button>`}</span>`).join('')
+    +state.customCats.map((c,i)=>`<span class="cat-chip own">${esc(c)}<button type="button" data-catdel="${i}" aria-label="Удалить">✕</button></span>`).join('');
+}
+document.addEventListener('click',e=>{
+  const hb=e.target.closest('[data-cathide]');
+  if(hb){const c=hb.dataset.cathide;state.hiddenCats=state.hiddenCats||[];
+    if(state.hiddenCats.includes(c))state.hiddenCats=state.hiddenCats.filter(x=>x!==c);else state.hiddenCats.push(c);
+    save();renderCatsSetup();rebuildCats();return;}
+  const db=e.target.closest('[data-catdel]');
+  if(db){const i=+db.dataset.catdel,c=state.customCats[i];if(c===undefined)return;
+    const n=state.tx.filter(t=>t.type==='exp'&&t.category===c).length;
+    if(!confirm(n?`Убрать «${c}» из списка? Старые записи (${n}) останутся с этой категорией и в отчётах.`:`Удалить категорию «${c}»?`))return;
+    state.customCats.splice(i,1);save();renderCatsSetup();rebuildCats();return;}
+  if(e.target.closest('#addCatBtn')){if(addCustomCat()){renderCatsSetup();rebuildCats();}}
+});
 function rebuildMethods(){
   const ty=$('#txType').value,sel=$('#txMethod'),prev=sel.value;
   $('#txMethodLbl').textContent=ty==='move'?'Куда перевожу':'Кошелёк';
@@ -3431,7 +3508,7 @@ $('#txAdd').addEventListener('click',()=>{
     if(amount>from+0.5){alert(`${$('#txMethod').value==='cash'?'Наличных':'На карте'} по приложению только ${fmt(from)}. Проверь направление перевода или сначала поправь баланс на главной («Деньги сейчас»).`);return;}
   }
   const t={id:uid(),date:$('#txDate').value||TODAY_ISO,type,
-    amount,category:type==='move'?($('#txMethod').value==='cash'?'Перевод: наличные → карта':'Перевод: карта → наличные'):type==='repay'?'Погашение кредитки':(type==='debtpay'?'Возврат долга: '+debtRef.name:$('#txCat').value),
+    amount,category:type==='move'?($('#txMethod').value==='cash'?'Перевод: наличные → карта':'Перевод: карта → наличные'):type==='repay'?'Погашение кредитки':(type==='debtpay'?'Возврат долга: '+debtRef.name:($('#txCat').value==='__new'?'Другое':$('#txCat').value)),
     method:$('#txMethod').value,note:$('#txNote').value.trim()};
   if(type==='debtpay'){
     t.debtId=debtRef.id;
@@ -3473,6 +3550,8 @@ $('#txAdd').addEventListener('click',()=>{
     let msg=`<b>${sign}${fmt(amount)}</b> · ${kindName}`+balanceDiff(before,after);
     if(type==='move')msg=`<b>Перевод ${fmt(amount)}</b> · ${t.method==='cash'?'наличные → карта':'карта → наличные'}`+balanceDiff(before,after)+`<br>Это не трата и не доход: всего денег столько же, лимит в день не меняется.`;
     let kind='ok';
+    if(type==='repay'&&t.date<=TODAY_ISO){const nx=after.ccSched.slice(0,2);
+      msg+=nx.length?`<br>Дальше по плану: ${nx.map(x=>fmtDateShort(x.date)+' — <b>'+fmtN(x.amount)+'</b>').join(', ')} ₽. ${after.ccTr&&after.ccTr.some(x=>x.plan&&x.plan.length&&x.plan[x.plan.length-1].date>x.bankDl)?'⚠ К сроку банка не успеваешь — внеси побольше.':'Процентов не будет.'}`:'<br>Кредитка погашена полностью 🎉';}
     if(oneRef){
       const plan=num(oneRef.amount),d=amount-plan;
       msg=`<b>«${esc(oneRef.name)}» оплачена: ${fmt(amount)}</b>${t.method==='credit'?' · с кредитки':''}`
@@ -3730,7 +3809,7 @@ function renderPayList(c){
   // кредитка: взносы по плану + внесённые за неделю
   for(const x of c.ccSched){
     if(x.date>to)break;
-    R.push({date:x.date,html:`<div class="pl-r"><span class="pl-d">${x.date===TODAY_ISO?'сегодня':fmtDateShort(x.date)}</span><span class="pl-n">Кредитка<small>взнос, чтобы не было процентов</small></span>
+    R.push({date:x.date,html:`<div class="pl-r"><span class="pl-d">${x.date===TODAY_ISO?'сегодня':fmtDateShort(x.date)}</span><span class="pl-n">Кредитка<small>взнос, чтобы не было процентов · можно меньше — остаток перенесу на следующие</small></span>
       <span class="pl-act">${amt(fmtN(x.amount))}<button class="btn small ok-btn" data-ccrepay="${Math.round(x.amount)}">Внёс</button></span></div>`});
   }
   for(const t of state.tx)if(t.type==='repay'&&t.date>=from&&t.date<=TODAY_ISO)
@@ -3830,7 +3909,7 @@ function renderWeekCats(c){
   const sh=lifeShares();
   if(sh.tot<1){$('#weekCatCard').style.display='none';return;}
   $('#weekCatCard').style.display='';
-  $('#weekCatSrc').textContent='по твоим тратам за '+sh.months.map(m=>MONTHS_FULL[+m.slice(5)-1].toLowerCase()).join(' и ');
+  {const wk0=weekInfo();$('#weekCatSrc').textContent=`только эта неделя: ${fmtDateShort(wk0.start)} – ${fmtDateShort(addDaysISO(wk0.start,6))}`;}
   const ents=Object.entries(sh.by).sort((a,b)=>b[1]-a[1]);
   const top=ents.slice(0,3),restCats=ents.slice(3).map(x=>x[0]),restSum=ents.slice(3).reduce((a,x)=>a+x[1],0);
   const groups=top.map(([k,v])=>({name:k,cats:[k],share:v/sh.tot}));
@@ -3844,8 +3923,8 @@ function renderWeekCats(c){
     const bud=W*g.share,left=bud-spent,pct=bud>0?Math.min(100,spent/bud*100):(spent>0?100:0);
     return `<div class="catbar-row"><div class="t"><span>${esc(g.name)}</span><span>${left>=0?'осталось <b>'+fmt(left)+'</b>':'<b class="neg">больше на '+fmt(-left)+'</b>'}</span></div>
       <div class="track"><div class="fill" style="width:${pct.toFixed(1)}%;${left<0?'background:var(--red)':''}"></div></div>
-      <div class="muted" style="font-size:12px;margin-top:3px;">потрачено ${fmt(spent)} из ${fmt(bud)}${g.other?' · '+restCats.slice(0,4).map(esc).join(', ')+(restCats.length>4?'…':''):''}</div></div>`;}).join('')
-    +`<div class="footer-note">На неделю можно ${fmt(W)} (как на главной в режиме «Неделя»). Делю по тому, как ты обычно тратишь: ${top.map(([k,v])=>esc(k)+' '+Math.round(v/sh.tot*100)+'%').join(', ')}. Это ориентир, а не запрет.</div>`;
+      <div class="muted" style="font-size:12px;margin-top:3px;">на этой неделе потрачено ${fmt(spent)} из ${fmt(bud)}${g.other?' · '+restCats.slice(0,4).map(esc).join(', ')+(restCats.length>4?'…':''):''}</div></div>`;}).join('')
+    +`<div class="footer-note">Считаю только эту неделю (с понедельника), не месяц. На неделю можно ${fmt(W)} — как в режиме «Неделя». Делю их так, как ты обычно тратишь (судя по тратам за ${sh.months.map(m=>MONTHS_FULL[+m.slice(5)-1].toLowerCase()).join(' и ')}): ${top.map(([k,v])=>esc(k)+' '+Math.round(v/sh.tot*100)+'%').join(', ')}. Это ориентир, а не запрет. Траты за весь месяц — в Журнале, «На что уходят деньги».</div>`;
 }
 
 /* ================= «Зарплата пришла?» (главная) ================= */
@@ -4073,6 +4152,17 @@ function renderSpend(){
       <div class="sp-bar"><i style="width:${(r.v/maxV*100).toFixed(1)}%;background:${r.color}"></i></div></div><svg class="sp-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></div>${detFor(r)}`;
   }
   $('#spList').innerHTML=list;
+  // доходы за тот же период: откуда пришли деньги и итог «пришло − ушло»
+  {const incL=state.tx.filter(t=>t.type==='inc'&&t.date<=TODAY_ISO&&yms.includes(t.date.slice(0,7)));
+   const nameOf=t=>{if(t.srcKey){if(t.srcKey.startsWith('oi')){const o=(state.oneInc||[]).find(x=>t.srcKey.startsWith('oi'+x.id+'|'));return o?o.name:(t.note||'Разовый доход');}
+       const inc=state.incomes.find(x=>t.srcKey.startsWith(x.id+'|'));if(inc)return inc.name;}
+     return t.category==='Зарплата'&&t.note?'Зарплата':(t.category||'Другое');};
+   const by={};let it=0;for(const t of incL){const k=String(nameOf(t)).trim()||'Другое';by[k]=(by[k]||0)+t.amount;it+=t.amount;}
+   const ents=Object.entries(by).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...ents.map(x=>x[1]));
+   $('#spInc').innerHTML=it?`<h3 class="sub-h">Откуда пришли деньги</h3>`+ents.map(([k,v])=>`<div class="sp-row inc"><span class="sp-dot" style="background:var(--green)"></span><div class="m"><div class="t"><span class="n">${esc(k)}</span><span class="v">+${fmt(v)}<span class="p">${Math.round(v/it*100)}%</span></span></div><div class="sp-bar"><i style="width:${(v/mx*100).toFixed(1)}%;background:var(--green)"></i></div></div></div>`).join('')
+     +`<div class="sp-bal"><span>Пришло <b>+${fmt(it)}</b></span><span>Ушло <b>−${fmt(tot)}</b></span><span>Итог <b class="${it-tot>=0?'pos':'neg'}">${it-tot>=0?'+':'−'}${fmt(Math.abs(it-tot))}</b></span></div>
+       <div class="muted" style="font-size:12px;margin-top:4px;">«Ушло» — траты и платежи по кредитам и счетам${mode===1&&SP.ym===TODAY_YM?' пока':''}. Взносы на кредитку и переводы между своими сюда не входят.</div>`
+     :`<div class="muted" style="font-size:13px;margin-top:10px;">Поступлений за ${mode===1?'этот месяц':'эти месяцы'} не записано.</div>`;}
   $('#spNote').innerHTML=tot?`Нажми на кусок или строку — покажу, на что именно ушли деньги.${prev.total>0?(mode===1?(partial?' Стрелки ↑↓ — по сравнению с теми же днями прошлого месяца (если разница заметная).':' Стрелки ↑↓ — по сравнению с прошлым месяцем (если разница заметная).'):' Стрелки ↑↓ — по сравнению с тремя месяцами до этого.'):''} Платежи по кредитам и счетам тоже здесь.`:'';
   SP.rows=rows;SP.tot=tot;
   spApplySel();
@@ -4131,9 +4221,10 @@ const ONGOING='2099-12';                       // кредит без извес
 const isOngoing=cr=>monthNum(cr.last)>=monthNum('2099-01');
 function creditBase(cr,c){const x=(c||compute()).credits.find(k=>k.id===cr.id);return x&&x.paidThisMonth?NEXT_YM:TODAY_YM;}
 /* регулярные платежи: аренда, коммуналка, связь, подписки, кредиты — один список (state.credits) */
-const BILL_KINDS={rent:'Аренда',utils:'Коммуналка',net:'Связь и интернет',sub:'Подписка',loan:'Кредит',other:'Другое'};
+const BILL_KINDS={rent:'Аренда',mort:'Ипотека',utils:'Коммуналка',net:'Связь и интернет',sub:'Подписка',loan:'Кредит',other:'Другое'};
+const isLoanKind=k=>k==='loan'||k==='mort';
 function billKind(cr){return cr.kind&&BILL_KINDS[cr.kind]?cr.kind:'loan';}
-function billCat(cr){return (billKind(cr)==='loan'?'Кредит: ':'Платёж: ')+cr.name;}
+function billCat(cr){return (isLoanKind(billKind(cr))?'Кредит: ':'Платёж: ')+cr.name;}
 function creditLeftN(cr,c){if(isOngoing(cr))return '';return Math.max(0,monthsIncl(creditBase(cr,c),cr.last));}
 function creditInfo(cr,c){
   if(isOngoing(cr))return 'срок не указан — считаю, что платёж будет каждый месяц';
@@ -4180,7 +4271,7 @@ function renderSetup(){
         <label class="field"><span>Сумма в месяц, ₽</span><input type="number" class="cr-pay" value="${num(cr.payment)||''}" inputmode="numeric" placeholder="0"></label>
         <label class="field"><span>До числа</span><input type="number" class="cr-due" value="${cr.dueDay}" min="1" max="31" inputmode="numeric"></label>
       </div>
-      ${billKind(cr)==='loan'?`<div class="pay-grid"><label class="field"><span>Осталось платежей (если кредит)</span><input type="number" class="cr-left" value="${creditLeftN(cr,c)}" min="0" inputmode="numeric" placeholder="не знаю"></label></div>
+      ${isLoanKind(billKind(cr))?`<div class="pay-grid"><label class="field"><span>Осталось платежей (пусто — не знаю)</span><input type="number" class="cr-left" value="${creditLeftN(cr,c)}" min="0" inputmode="numeric" placeholder="не знаю"></label></div>
       <div class="muted cr-info">${creditInfo(cr,c)}</div>`:`<div class="muted cr-info">каждый месяц, ${fmt(num(cr.payment))} до ${cr.dueDay}-го</div>`}</div>`;
   });
   $('#creditsForm').innerHTML=h||'<div class="muted">Регулярных платежей нет. Добавь аренду, коммуналку, связь, подписки или кредит — всё, что платишь каждый месяц.</div>';
@@ -4215,6 +4306,7 @@ function renderSetup(){
         :'<button class="btn small ok-btn" data-payone="'+o.id+'" data-how="card" title="Запишет трату в журнал: с карты">Оплатил картой</button><button class="btn small" data-payone="'+o.id+'" data-how="cash" title="Запишет трату в журнал: наличными">Наличными</button>'+((state.cc.limit>0||c.debt>0)?'<button class="btn small" data-payone="'+o.id+'" data-how="credit" title="Запишет трату в журнал: с кредитки — долг по кредитке вырастет">Кредиткой</button>':'')+'<button class="btn small" data-closeone="'+o.id+'" title="Убрать из планов без записи в журнал — деньги в кошельке не изменятся">Отменилась</button>'}</div></div>`;
   });
   $('#oneTimeForm').innerHTML=h;
+  try{renderCatsSetup();}catch(e){}
   renderOneInc();
   $('#ccLimit').value=state.cc.limit;
   $('#ccDeadline').value=state.cc.deadline;
@@ -4347,8 +4439,8 @@ document.getElementById('creditsForm').addEventListener('change',e=>{
   if(e.target.classList.contains('cr-kind')){
     const row=e.target.closest('[data-credit]');const cr=state.credits.find(x=>x.id===+row.dataset.credit);if(!cr)return;
     const old=BILL_KINDS[billKind(cr)];cr.kind=e.target.value;
-    if(!cr.name||cr.name===old||cr.name==='Кредит')cr.name=BILL_KINDS[cr.kind];
-    if(cr.kind!=='loan')cr.last=ONGOING;
+    if(!cr.name||cr.name===old||cr.name==='Кредит'||cr.name==='Ипотека')cr.name=BILL_KINDS[cr.kind];
+    if(!isLoanKind(cr.kind))cr.last=ONGOING;
     renderSetup();setupChanged();return;
   }
   if(!e.target.classList.contains('cr-last'))return;
