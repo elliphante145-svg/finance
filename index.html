@@ -3794,10 +3794,10 @@ function renderPayList(c){
     const due=payDateFor(TODAY_YM,cr.dueDay);
     if(cr.paidThisMonth){
       const d=cr.payTx?cr.payTx.date:(cr.paidInfo&&cr.paidInfo.ym===TODAY_YM?cr.paidInfo.date:due);
-      if(d<from&&due<from)continue;
+      if(!(d<from&&due<from)){   // давно оплаченный в этом месяце не показываю, но платёж следующего месяца — показываю
       const noSum=cr.markPaid&&!(cr.paidInfo&&cr.paidInfo.ym===TODAY_YM)&&!cr.payTx;
       R.push({date:d,done:true,html:`<div class="pl-r done"><span class="pl-d">${fmtDateShort(d)}</span><span class="pl-n"><span class="pl-ok">✓</span> ${esc(cr.name)}<small>${noSum?'<span class="pl-warn">отмечен без суммы — укажи, сколько и откуда</span>':esc(crPaidText(cr))}</small></span>
-        <span class="pl-act">${noSum?`<button class="btn small" data-crfix="${cr.id}">Указать</button>`:`<button class="linkish pl-undo" data-unpaycredit="${cr.id}">отменить</button>`}</span></div>`});
+        <span class="pl-act">${noSum?`<button class="btn small" data-crfix="${cr.id}">Указать</button>`:`<button class="linkish pl-undo" data-unpaycredit="${cr.id}">отменить</button>`}</span></div>`});}
     }else if(due<=to){
       const od=due<TODAY_ISO;
       R.push({date:due,html:`<div class="pl-r ${od?'over':''}"><span class="pl-d">${fmtDateShort(due)}</span><span class="pl-n">${esc(cr.name)}<small>${od?'срок прошёл':BILL_KINDS[billKind(cr)].toLowerCase()}</small></span>
@@ -4668,16 +4668,14 @@ function tourShow(){
   clearInterval(tourTimer);check();tourTimer=setInterval(check,500);
 }
 /* ===== «Что нового»: показываем один раз после обновления — только то, что важно человеку ===== */
-const NEWS_VER='7.2';
+const NEWS_VER='7.4';
 const NEWS=[
-  {title:'Приложение стало проще',text:'Главная теперь отвечает на два вопроса: сколько можно тратить и что скоро платить. Покажу, что где, — 7 коротких шагов.'},
-  {tab:'dash',target:'#heroCard',title:'1. Сколько можно тратить',text:'Считается само от реальных денег: всё, что есть и придёт, минус платежи, кредиты и отложенное. План трат задавать не нужно. Если на какой-то платёж денег не хватит — увидишь красным: «не хватит … к дате». Нажми на цифру — покажу расчёт.'},
-  {tab:'dash',target:'#payListCard',open:true,title:'2. Ближайшие платежи',text:'Всё, что платить в ближайшие 2 недели, и что придёт. Заплатил — нажми «Оплатил», укажи сумму, дату и откуда (карта или наличные). Строка останется с ✓. Нажми на заголовок — блок свернётся.'},
-  {tab:'dash',target:'#weekCatCard',open:true,title:'3. На эту неделю',text:'Сколько можно на неделю, разложено по твоим обычным тратам: продукты, машина и остальное. Это ориентир. Не потратил — деньги не сгорают, лимит на следующие дни чуть вырастет.'},
-  {tab:'dash',target:()=>document.querySelector('#tab-dash .chips'),title:'4. Деньги сейчас и следующий месяц',text:'Слева — сколько денег сейчас: отдельно наличные и карта. Справа — сколько в день останется в следующем месяце, если придёт только зарплата. Красное — одной зарплаты не хватит.'},
-  {tab:'setup',target:'#setCredCard',open:true,title:'5. Аренда, связь, кредиты',text:'«План» → «Доходы и расходы» → «Регулярные платежи». Нажми «+ Добавить платёж», выбери вид (аренда, коммуналка, связь, подписка, кредит), сумму и число, до которого платить. Вносишь один раз — дальше каждый месяц появится в «Ближайших платежах».'},
-  {tab:'tx',target:()=>document.getElementById('txHistory').closest('.card'),open:true,title:'6. Журнал',text:'«История по месяцам»: сверху выбери «Всё», «Траты» или «Поступления», нажми на месяц — откроется список. Ниже «На что уходят деньги» — все траты по категориям, включая кредиты и аренду.'},
-  {tab:'plan',target:'#dueCard',title:'7. Кредитка и долги',text:'Кредитка, долги и «Деньги по дням» переехали сюда, во вкладку «План». На главной остались только нужные каждый день вещи.'}
+  {title:'Что нового',text:'Можно добавлять свои категории, ипотеку и аренду, вносить на кредитку меньше плана. Покажу где — 5 коротких шагов.'},
+  {tab:'setup',target:'#setCatsCard',open:true,title:'1. Свои категории',text:'«План» → «Доходы и расходы» → «Категории трат». Нажми «+ Своя категория» и впиши название: Кафе, Ребёнок, Животные. Ненужные убери крестиком.<br>Или прямо при записи: «+» → «Категория» → «＋ Своя категория…».'},
+  {tab:'setup',target:'#setCredCard',open:true,title:'2. Ипотека, аренда, коммуналка',text:'То, что платишь каждый месяц, — не в категории, а сюда: «Регулярные платежи» → «+ Добавить платёж». Выбери вид (Ипотека, Аренда, Коммуналка, Связь…), впиши сумму и число. Деньги на них откладываются заранее, на главной появится кнопка «Оплатил».'},
+  {tab:'dash',target:'#payListCard',open:true,title:'3. Кредитка: внёс меньше',text:'«Ближайшие платежи» → «Внёс» → впиши, сколько внёс на самом деле. Остаток сам перенесётся на следующие зарплаты. Не успеваешь к сроку банка — предупрежу.'},
+  {tab:'tx',target:'#spendCard',open:true,title:'4. Откуда пришли деньги',text:'«Журнал» → «На что уходят деньги». Внизу — откуда пришли деньги за выбранный месяц и итог: пришло, ушло, разница.'},
+  {tab:'plan',target:()=>document.getElementById('planCalc').closest('.card'),open:true,title:'5. План на месяц — честно',text:'Видно, что уже пришло и ушло, что ещё впереди, и с каким итогом закроешь месяц.'}
 ];
 function newsMarkSeen(){try{localStorage.setItem('fin-news-seen',NEWS_VER);}catch(e){}}
 function newsShow(step){
